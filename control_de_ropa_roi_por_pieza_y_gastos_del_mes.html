@@ -1,0 +1,2456 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ModaControl — Tu Negocio de Ropa Claro y Rentable</title>
+
+  <!-- Fuente Inter para lectura nítida y moderna -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+
+<body class="bg-[#FAF8F5] dark:bg-stone-950 text-stone-800 dark:text-stone-100 font-sans antialiased min-h-screen overflow-x-hidden selection:bg-rose-200 selection:text-rose-900">
+
+  <!-- Contenedor global de notificaciones amigables (Toasts) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- ================================================================== -->
+  <!-- ENCABEZADO SUPERIOR LIMPIO Y NAVEGACIÓN PRINCIPAL                  -->
+  <!-- ================================================================== -->
+  <header class="sticky top-0 z-30 bg-[#FAF8F5]/85 dark:bg-stone-950/85 backdrop-blur-xl border-b border-stone-200/70 dark:border-stone-800/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
+
+      <!-- Marca cálida tipo boutique -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 text-white flex items-center justify-center shadow-md shadow-rose-500/20 shrink-0">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate">ModaControl</h1>
+          <p class="text-[11px] sm:text-xs text-stone-500 dark:text-stone-400 truncate">Ventas por pieza, ROI y CVU</p>
+        </div>
+      </div>
+
+      <!-- Pestañas de navegación centradas (Escritorio) -->
+      <nav class="hidden lg:flex items-center gap-1 p-1.5 rounded-2xl bg-stone-200/60 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800" aria-label="Navegación principal">
+        <button data-tab="dashboard" class="nav-btn px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer">
+          Resumen
+        </button>
+        <button data-tab="lots" class="nav-btn px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer">
+          Mis Lotes
+        </button>
+        <button data-tab="finances" class="nav-btn px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer">
+          Gastos y Simulador
+        </button>
+        <button data-tab="cvu" class="nav-btn px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer">
+          Modelo CVU
+        </button>
+        <button data-tab="suggestions" class="nav-btn px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5">
+          Consejos
+          <span id="nav-ideas-badge" class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500 text-white">0</span>
+        </button>
+      </nav>
+
+      <!-- Controles rápidos (Moneda, Tema, Copiar Resumen) -->
+      <div class="flex items-center gap-2 shrink-0">
+        <select id="currency-select" aria-label="Seleccionar moneda" class="px-2.5 py-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-xs font-bold text-stone-700 dark:text-stone-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-400 cursor-pointer">
+          <option value="MXN">MXN $</option>
+          <option value="USD">USD $</option>
+          <option value="EUR">EUR €</option>
+        </select>
+
+        <button id="btn-copy-summary" title="Copiar resumen del mes" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 border border-stone-200 dark:border-stone-800 text-xs font-semibold shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+          </svg>
+          Resumen
+        </button>
+
+        <button id="btn-theme" title="Cambiar modo claro u oscuro" class="p-2.5 rounded-xl bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 border border-stone-200 dark:border-stone-800 shadow-sm transition cursor-pointer" aria-label="Cambiar tema">
+          <svg id="icon-sun" class="w-4 h-4 hidden text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+          <svg id="icon-moon" class="w-4 h-4 text-stone-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================================================================== -->
+  <!-- CONTENIDO PRINCIPAL CENTRADO Y ESPACIOSO                           -->
+  <!-- ================================================================== -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-28 lg:pb-14 space-y-6">
+
+    <!-- ================================================================ -->
+    <!-- VISTA 1: RESUMEN AMIGABLE DEL MES                                -->
+    <!-- ================================================================ -->
+    <section id="view-dashboard" class="view-section space-y-6">
+
+      <!-- Saludo y botones de acción rápida -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100/80 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 mb-2">
+            ✨ Panel de tu tienda de ropa
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Así va tu negocio este mes</h2>
+          <p class="text-sm text-stone-500 dark:text-stone-400 mt-1">Revisa al instante si ya cubriste tus gastos y cuántas prendas necesitas vender.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btn-hero-new-lot" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white text-sm font-bold shadow-md shadow-rose-500/20 transition cursor-pointer">
+            + Agregar Lote
+          </button>
+          <button id="btn-hero-go-cvu" class="px-4 py-2.5 rounded-2xl bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 border border-stone-200 dark:border-stone-800 text-sm font-bold shadow-sm transition cursor-pointer">
+            Ver Modelo CVU →
+          </button>
+        </div>
+      </div>
+
+      <!-- Tarjeta Hero: Semáforo Mensual (¿Ganas o te falta?) -->
+      <div id="hero-status-card" class="p-6 sm:p-8 rounded-3xl border shadow-sm transition-all">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-7 space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="hero-badge" class="px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider">Calculando...</span>
+              <span id="hero-pieces-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-white/80 dark:bg-stone-900/80 border border-stone-200/70 dark:border-stone-700">0 piezas vendidas</span>
+            </div>
+            <h3 id="hero-headline" class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+              Calculando tu balance mensual...
+            </h3>
+            <p id="hero-subtext" class="text-sm sm:text-base opacity-85 leading-relaxed">
+              Comparamos lo que ganas en cada pieza vendida contra tus gastos fijos del mes.
+            </p>
+          </div>
+
+          <!-- Caja visual de avance hacia cubrir los gastos del mes -->
+          <div class="lg:col-span-5 p-5 rounded-2xl bg-white/85 dark:bg-stone-900/85 backdrop-blur border border-stone-200/70 dark:border-stone-800 space-y-3">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-stone-500 dark:text-stone-400">Meta para cubrir gastos del mes</span>
+              <span id="hero-progress-label" class="text-stone-800 dark:text-stone-100 tabular-nums">0 / 0 pzs</span>
+            </div>
+            <div class="w-full h-3.5 rounded-full bg-stone-200/80 dark:bg-stone-800 overflow-hidden">
+              <div id="hero-progress-bar" class="h-full rounded-full transition-all duration-500 bg-emerald-500" style="width: 0%"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div class="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/70">
+                <span class="block text-[11px] font-semibold text-stone-500 dark:text-stone-400">Ganancia por prendas</span>
+                <span id="hero-gross-profit" class="text-base font-extrabold tabular-nums">$0</span>
+              </div>
+              <div class="p-3 rounded-xl bg-stone-50 dark:bg-stone-800/70">
+                <span class="block text-[11px] font-semibold text-stone-500 dark:text-stone-400">Gastos fijos del mes</span>
+                <span id="hero-fixed-expenses" class="text-base font-extrabold text-rose-600 dark:text-rose-400 tabular-nums">$0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Tarjetas KPI amigables -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm space-y-2">
+          <div class="w-10 h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg">💰</div>
+          <p class="text-xs font-semibold text-stone-500 dark:text-stone-400">Ganancia libre del mes</p>
+          <p id="kpi-net-profit" class="text-2xl font-extrabold tabular-nums">$0</p>
+          <p id="kpi-net-sub" class="text-[11px] text-stone-500 dark:text-stone-400">Después de gastos fijos</p>
+        </div>
+
+        <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm space-y-2">
+          <div class="w-10 h-10 rounded-2xl bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center text-lg">🏷️</div>
+          <p class="text-xs font-semibold text-stone-500 dark:text-stone-400">ROI promedio por pieza</p>
+          <p id="kpi-avg-roi" class="text-2xl font-extrabold text-rose-600 dark:text-rose-400 tabular-nums">0%</p>
+          <p id="kpi-avg-profit-piece" class="text-[11px] text-stone-500 dark:text-stone-400">Ganas $0 por prenda</p>
+        </div>
+
+        <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm space-y-2">
+          <div class="w-10 h-10 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-lg">🎯</div>
+          <p class="text-xs font-semibold text-stone-500 dark:text-stone-400">Piezas para quedar tablas</p>
+          <p id="kpi-breakeven" class="text-2xl font-extrabold tabular-nums">0 pzs</p>
+          <p id="kpi-breakeven-sub" class="text-[11px] text-stone-500 dark:text-stone-400">Punto de equilibrio</p>
+        </div>
+
+        <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm space-y-2">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-lg">🛍️</div>
+          <p class="text-xs font-semibold text-stone-500 dark:text-stone-400">Ventas totales del mes</p>
+          <p id="kpi-revenue" class="text-2xl font-extrabold tabular-nums">$0</p>
+          <p id="kpi-pieces-stock" class="text-[11px] text-stone-500 dark:text-stone-400">0 vendidas de 0</p>
+        </div>
+      </div>
+
+      <!-- Dos columnas: Venta Rápida de Hoy + Planificador de Meta Mensual -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Venta Rápida (sin cambiar de pestaña) -->
+        <div class="lg:col-span-7 p-6 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold">⚡ Registro rápido de ventas</h3>
+              <p class="text-xs text-stone-500 dark:text-stone-400">Toca +1 cada vez que vendas una pieza y mira cómo sube tu ganancia.</p>
+            </div>
+            <button data-goto="lots" class="goto-btn text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer shrink-0">Ver todos →</button>
+          </div>
+          <div id="dashboard-quick-lots" class="space-y-2.5">
+            <!-- Lotes rápidos generados por JS -->
+          </div>
+        </div>
+
+        <!-- Meta de Ganancia Libre -->
+        <div class="lg:col-span-5 p-6 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm flex flex-col justify-between space-y-5">
+          <div class="space-y-3">
+            <div>
+              <h3 class="text-base font-extrabold">🌟 ¿Cuánto quieres ganar libre este mes?</h3>
+              <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">Escribe tu meta de ganancia limpia (después de pagar renta y gastos).</p>
+            </div>
+
+            <div class="relative">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-stone-400">$</span>
+              <input id="dash-goal-input" type="number" min="0" step="500" class="w-full pl-9 pr-4 py-3 rounded-2xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-lg font-extrabold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-400" />
+            </div>
+
+            <div class="p-4 rounded-2xl bg-gradient-to-br from-rose-50 to-amber-50 dark:from-rose-950/30 dark:to-amber-950/20 border border-rose-200/60 dark:border-rose-900/50 space-y-2">
+              <div class="flex justify-between items-baseline">
+                <span class="text-xs font-semibold text-stone-600 dark:text-stone-300">Piezas que debes vender al mes:</span>
+                <span id="dash-goal-pieces" class="text-xl font-extrabold text-rose-600 dark:text-rose-400 tabular-nums">0 pzs</span>
+              </div>
+              <div class="flex justify-between items-baseline text-xs">
+                <span class="text-stone-600 dark:text-stone-300">Ritmo diario sugerido (26 días):</span>
+                <span id="dash-goal-daily" class="font-bold text-stone-800 dark:text-stone-100">0 pzs / día</span>
+              </div>
+              <div class="flex justify-between items-baseline text-xs">
+                <span class="text-stone-600 dark:text-stone-300">Te faltan por vender este mes:</span>
+                <span id="dash-goal-remaining" class="font-bold text-emerald-700 dark:text-emerald-400">0 pzs</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Consejo más importante del día -->
+          <div id="dash-top-tip" class="p-4 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200/70 dark:border-stone-700/70 text-xs leading-relaxed text-stone-600 dark:text-stone-300">
+            <!-- Consejo dinámico -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabla limpia: ¿Cuántas piezas de cada prenda cubren el mes? -->
+      <div class="p-6 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm space-y-4">
+        <div>
+          <h3 class="text-base font-extrabold">📊 Comparativa de rentabilidad por prenda</h3>
+          <p class="text-xs text-stone-500 dark:text-stone-400">Descubre qué prenda te deja más dinero por pieza y cuál cubre más rápido tus gastos del mes.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[560px]">
+            <thead>
+              <tr class="border-b border-stone-200 dark:border-stone-800 text-[11px] font-bold uppercase tracking-wider text-stone-400">
+                <th class="pb-3 pr-4">Prenda / Lote</th>
+                <th class="pb-3 px-3 text-right">Costo / pza</th>
+                <th class="pb-3 px-3 text-right">Precio venta</th>
+                <th class="pb-3 px-3 text-right">Ganas / pza</th>
+                <th class="pb-3 px-3 text-right">ROI / pza</th>
+                <th class="pb-3 pl-3 text-right">Para cubrir el mes</th>
+              </tr>
+            </thead>
+            <tbody id="dash-comparison-tbody" class="divide-y divide-stone-100 dark:divide-stone-800/80 text-sm">
+              <!-- Filas generadas por JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VISTA 2: MIS LOTES Y ROI POR PIEZA                               -->
+    <!-- ================================================================ -->
+    <section id="view-lots" class="view-section hidden space-y-6">
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold tracking-tight">👗 Mis Lotes de Ropa</h2>
+          <p class="text-sm text-stone-500 dark:text-stone-400">Controla cuánto cuesta cada prenda, cuánto ganas por pieza y su ROI real.</p>
+        </div>
+        <button id="btn-open-lot-modal" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white text-sm font-bold shadow-md shadow-rose-500/20 transition cursor-pointer shrink-0">
+          + Registrar Nuevo Lote
+        </button>
+      </div>
+
+      <!-- Buscador y filtros tipo cápsula -->
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between p-3 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
+          <input id="lot-search" type="text" placeholder="Buscar por nombre o tipo de prenda..." class="w-full pl-10 pr-4 py-2 rounded-xl bg-stone-50 dark:bg-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400" />
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto">
+          <button data-filter="all" class="lot-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">Todos</button>
+          <button data-filter="active" class="lot-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">Con piezas</button>
+          <button data-filter="soldout" class="lot-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">Agotados</button>
+        </div>
+      </div>
+
+      <!-- Cuadrícula de tarjetas de lotes -->
+      <div id="lots-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Tarjetas generadas dinámicamente -->
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VISTA 3: GASTOS DEL MES Y SIMULADOR DE COMPRA                    -->
+    <!-- ================================================================ -->
+    <section id="view-finances" class="view-section hidden space-y-6">
+
+      <div>
+        <h2 class="text-2xl font-extrabold tracking-tight">🧾 Gastos del Mes y Simulador</h2>
+        <p class="text-sm text-stone-500 dark:text-stone-400">Lleva tus gastos fijos al día y prueba antes de comprar si un lote nuevo realmente conviene.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Columna izquierda: Gastos Fijos del Mes -->
+        <div class="lg:col-span-5 p-6 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm space-y-5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold">Gastos fijos mensuales</h3>
+              <p class="text-xs text-stone-500 dark:text-stone-400">Renta, luz, sueldos, bolsas, envíos o anuncios.</p>
+            </div>
+            <span id="expenses-total-pill" class="px-3.5 py-1.5 rounded-2xl text-sm font-extrabold bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 tabular-nums">$0</span>
+          </div>
+
+          <!-- Formulario rápido para agregar gasto -->
+          <form id="expense-form" class="flex flex-col sm:flex-row gap-2">
+            <input id="exp-name" type="text" required placeholder="Ej. Renta del local" class="flex-1 px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400" />
+            <div class="flex gap-2">
+              <input id="exp-amount" type="number" min="1" step="10" required placeholder="$ Monto" class="w-full sm:w-28 px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-400" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-stone-900 dark:bg-rose-500 hover:bg-stone-800 dark:hover:bg-rose-600 text-white text-sm font-bold transition cursor-pointer shrink-0">
+                Añadir
+              </button>
+            </div>
+          </form>
+
+          <!-- Lista de gastos -->
+          <div id="expenses-list" class="space-y-2 max-h-96 overflow-y-auto pr-1">
+            <!-- Gastos generados por JS -->
+          </div>
+        </div>
+
+        <!-- Columna derecha: Simulador Amigable "¿Me conviene este lote?" -->
+        <div class="lg:col-span-7 p-6 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold">🧮 Simulador: ¿Me conviene comprar este lote?</h3>
+              <p class="text-xs text-stone-500 dark:text-stone-400">Prueba los números antes de soltar tu dinero al proveedor.</p>
+            </div>
+            <button id="btn-sim-reset" class="text-xs font-bold text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 px-3 py-1.5 rounded-xl bg-stone-100 dark:bg-stone-800 transition cursor-pointer">
+              Ejemplo nuevo
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="sm:col-span-2">
+              <label for="sim-name" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Nombre de la prenda</label>
+              <input id="sim-name" type="text" value="Chamarras Bomber de Temporada" class="sim-input w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rose-400" />
+            </div>
+
+            <div>
+              <label for="sim-pieces" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Piezas en el lote</label>
+              <input id="sim-pieces" type="number" min="1" value="18" class="sim-input w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-400" />
+            </div>
+
+            <div>
+              <label for="sim-lot-cost" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Costo total del lote ($)</label>
+              <input id="sim-lot-cost" type="number" min="0" step="50" value="3960" class="sim-input w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-400" />
+            </div>
+
+            <div>
+              <label for="sim-extra" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Extras (envío, bolsas, etiquetas)</label>
+              <input id="sim-extra" type="number" min="0" step="20" value="270" class="sim-input w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-400" />
+            </div>
+
+            <div>
+              <label for="sim-price" class="block text-xs font-bold text-rose-600 dark:text-rose-400 mb-1">Precio de venta por pieza ($)</label>
+              <input id="sim-price" type="number" min="0" step="10" value="450" class="sim-input w-full px-3.5 py-2.5 rounded-xl bg-rose-50/50 dark:bg-rose-950/30 border border-rose-300 dark:border-rose-800 text-sm font-extrabold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-400" />
+            </div>
+          </div>
+
+          <!-- Resultados del simulador -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-800/70">
+              <span class="block text-[11px] font-semibold text-stone-500">Costo real / pza</span>
+              <span id="sim-unit-cost" class="text-base font-extrabold tabular-nums">$0</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30">
+              <span class="block text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">Ganas / pza</span>
+              <span id="sim-unit-profit" class="text-base font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">$0</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30">
+              <span class="block text-[11px] font-semibold text-rose-700 dark:text-rose-400">ROI / pieza</span>
+              <span id="sim-roi" class="text-base font-extrabold text-rose-600 dark:text-rose-400 tabular-nums">0%</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30">
+              <span class="block text-[11px] font-semibold text-amber-700 dark:text-amber-400">Recuperas en</span>
+              <span id="sim-recover" class="text-base font-extrabold text-amber-700 dark:text-amber-400 tabular-nums">0 pzs</span>
+            </div>
+          </div>
+
+          <!-- Veredicto amigable del simulador -->
+          <div id="sim-advice-box" class="p-4 rounded-2xl text-xs sm:text-sm leading-relaxed border">
+            <!-- Consejo generado por JS -->
+          </div>
+
+          <button id="btn-sim-save-lot" class="w-full py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white text-sm font-bold shadow-md shadow-rose-500/20 transition cursor-pointer">
+            ✨ Me gusta este lote — Guardarlo en Mis Lotes
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VISTA 4: MODELO CVU E INTERPRETACIÓN CLARA Y SIN FALLOS          -->
+    <!-- ================================================================ -->
+    <section id="view-cvu" class="view-section hidden space-y-6">
+
+      <!-- Cabecera cálida con sincronización -->
+      <div class="p-6 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300">Modelo CVU</span>
+            <span id="cvu-mode-badge" class="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">Sincronizado con tu tienda</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Costo · Volumen · Utilidad (Explicado Fácil)</h2>
+          <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400">Ingresa los datos de tu negocio o carga tus números reales para ver tu punto de equilibrio y qué significa exactamente cada cifra.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btn-cvu-sync" class="px-4 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
+            🔄 Cargar Datos Reales
+          </button>
+          <button id="btn-cvu-copy" class="px-4 py-2.5 rounded-2xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-xs sm:text-sm font-bold transition cursor-pointer">
+            📋 Copiar Análisis
+          </button>
+        </div>
+      </div>
+
+      <!-- Bloque 1: Entradas + Gráfica -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Panel izquierdo: Datos del cliente -->
+        <div class="lg:col-span-5 p-6 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm space-y-5">
+          <div>
+            <h3 class="text-base font-extrabold">1. Tus datos clave</h3>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Cambia cualquier número y todo se recalcula al instante.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="cvu-price" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Precio por pieza (P)</label>
+              <input id="cvu-price" type="number" min="0" step="5" class="cvu-input w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-400" />
+            </div>
+
+            <div>
+              <label for="cvu-var-cost" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Costo variable / pza (CVu)</label>
+              <input id="cvu-var-cost" type="number" min="0" step="5" class="cvu-input w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-400" />
+            </div>
+
+            <div>
+              <label for="cvu-fixed-costs" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Gastos fijos del mes (CF)</label>
+              <input id="cvu-fixed-costs" type="number" min="0" step="100" class="cvu-input w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-400" />
+            </div>
+
+            <div>
+              <label for="cvu-volume" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Piezas que vendes hoy (Q)</label>
+              <input id="cvu-volume" type="number" min="0" step="1" class="cvu-input w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-400" />
+            </div>
+
+            <div>
+              <label for="cvu-target-profit" class="block text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-1">Utilidad deseada (U)</label>
+              <input id="cvu-target-profit" type="number" min="0" step="500" class="cvu-input w-full px-3.5 py-2.5 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-800 text-sm font-extrabold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+            </div>
+
+            <div>
+              <label for="cvu-tax-rate" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Impuestos (% opcional)</label>
+              <input id="cvu-tax-rate" type="number" min="0" max="60" step="1" class="cvu-input w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-400" />
+            </div>
+          </div>
+
+          <!-- Estado de Resultados CVU limpio -->
+          <div class="p-4 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200/70 dark:border-stone-700/70 space-y-2 text-xs sm:text-sm">
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-stone-400">Resumen de tu mes (Costeo Variable)</p>
+            <div class="flex justify-between">
+              <span class="text-stone-600 dark:text-stone-300">Ventas (<span id="cvu-er-q">0</span> pzs × <span id="cvu-er-p">$0</span>)</span>
+              <span id="cvu-er-sales" class="font-bold tabular-nums">$0</span>
+            </div>
+            <div class="flex justify-between text-rose-600 dark:text-rose-400">
+              <span>(−) Costo de las prendas vendidas</span>
+              <span id="cvu-er-vc" class="font-bold tabular-nums">-$0</span>
+            </div>
+            <div class="flex justify-between font-bold border-t border-stone-200 dark:border-stone-700 pt-1.5">
+              <span>(=) Margen de Contribución Total</span>
+              <span id="cvu-er-mc" class="tabular-nums">$0</span>
+            </div>
+            <div class="flex justify-between text-rose-600 dark:text-rose-400">
+              <span>(−) Gastos fijos del mes</span>
+              <span id="cvu-er-fc" class="font-bold tabular-nums">-$0</span>
+            </div>
+            <div class="flex justify-between text-base font-extrabold border-t border-stone-300 dark:border-stone-600 pt-2">
+              <span>(=) Utilidad Operativa</span>
+              <span id="cvu-er-profit" class="tabular-nums">$0</span>
+            </div>
+            <div id="cvu-er-aftertax-row" class="hidden flex justify-between text-xs font-bold text-indigo-600 dark:text-indigo-400">
+              <span>(=) Utilidad Neta (después de impuestos)</span>
+              <span id="cvu-er-aftertax" class="tabular-nums">$0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel derecho: 4 KPIs + Gráfica Visual -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm">
+              <span class="block text-[11px] font-bold text-stone-400">Margen / Pieza</span>
+              <p id="cvu-kpi-mcu" class="text-xl font-extrabold mt-1 text-rose-600 dark:text-rose-400 tabular-nums">$0</p>
+              <span id="cvu-kpi-rmc" class="text-[11px] font-semibold text-stone-500">0% de la venta</span>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm">
+              <span class="block text-[11px] font-bold text-stone-400">Equilibrio</span>
+              <p id="cvu-kpi-peu" class="text-xl font-extrabold mt-1 tabular-nums">0 pzs</p>
+              <span id="cvu-kpi-pes" class="text-[11px] font-semibold text-stone-500">Ventas: $0</span>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm">
+              <span class="block text-[11px] font-bold text-stone-400">Colchón (Seg.)</span>
+              <p id="cvu-kpi-msu" class="text-xl font-extrabold mt-1 tabular-nums">0 pzs</p>
+              <span id="cvu-kpi-mspct" class="text-[11px] font-semibold text-stone-500">0% de margen</span>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm">
+              <span class="block text-[11px] font-bold text-stone-400">Para tu meta</span>
+              <p id="cvu-kpi-goal-u" class="text-xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400 tabular-nums">0 pzs</p>
+              <span id="cvu-kpi-goal-s" class="text-[11px] font-semibold text-stone-500">Ventas: $0</span>
+            </div>
+          </div>
+
+          <!-- Gráfica CVU -->
+          <div class="p-5 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold">📈 Mapa visual de ganancias y pérdidas</h3>
+                <p class="text-xs text-stone-500 dark:text-stone-400">Donde se cruzan las líneas es tu punto exacto de equilibrio.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-[11px] font-bold">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Ingresos</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Costos Totales</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Fijos</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> Hoy</span>
+              </div>
+            </div>
+            <div id="cvu-chart-wrapper" class="w-full overflow-hidden rounded-2xl bg-[#FAF8F5] dark:bg-stone-950/70 border border-stone-200/70 dark:border-stone-800 p-2">
+              <!-- SVG generado por JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque 2: Interpretación Concreta Paso a Paso -->
+      <div class="p-6 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">Lectura directa y sin enredos</span>
+            <h3 class="text-lg sm:text-xl font-extrabold mt-0.5">2. ¿Qué significan exactamente tus números?</h3>
+          </div>
+          <span id="cvu-status-pill" class="px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider">Evaluando...</span>
+        </div>
+
+        <div id="cvu-verdict-banner" class="p-5 rounded-2xl border text-sm sm:text-base leading-relaxed">
+          <!-- Veredicto ejecutivo CVU -->
+        </div>
+
+        <div id="cvu-interpretations-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- 4 tarjetas de interpretación paso a paso -->
+        </div>
+      </div>
+
+      <!-- Bloque 3: Sensibilidad — ¿Qué decisión te da más dinero? -->
+      <div class="p-6 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm space-y-4">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold">3. ¿Qué palanca te conviene mover primero?</h3>
+          <p class="text-xs sm:text-sm text-stone-500 dark:text-stone-400">Comparamos 4 decisiones concretas sobre tus datos actuales. Puedes hacer clic en cualquiera para aplicarla al simulador CVU.</p>
+        </div>
+        <div id="cvu-sensitivity-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Escenarios interactivos generados por JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VISTA 5: CONSEJOS AUTOMÁTICOS E IDEAS DEL NEGOCIO                -->
+    <!-- ================================================================ -->
+    <section id="view-suggestions" class="view-section hidden space-y-6">
+
+      <div>
+        <h2 class="text-2xl font-extrabold tracking-tight">💡 Consejos e Ideas para Vender Más</h2>
+        <p class="text-sm text-stone-500 dark:text-stone-400">Recomendaciones automáticas basadas en tus lotes y un espacio para guardar tus propias ideas de mejora.</p>
+      </div>
+
+      <!-- Motor automático de consejos -->
+      <div class="p-6 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm space-y-4">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🧭</span>
+          <div>
+            <h3 class="text-base font-extrabold">Diagnóstico inteligente de tu tienda</h3>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Se actualiza solo cuando registras ventas, cambias precios o sumas gastos.</p>
+          </div>
+        </div>
+        <div id="auto-suggestions-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Consejos automáticos -->
+        </div>
+      </div>
+
+      <!-- Buzón colaborativo de ideas -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-5 p-6 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm space-y-4">
+          <h3 class="text-base font-extrabold">✍️ Anotar nueva idea o mejora</h3>
+          <form id="suggestion-form" class="space-y-3">
+            <div>
+              <label for="sug-title" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Idea concreta</label>
+              <input id="sug-title" type="text" required placeholder="Ej. Armar combos de 2 playeras con descuento" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400" />
+            </div>
+            <div>
+              <label for="sug-category" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Categoría</label>
+              <select id="sug-category" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rose-400">
+                <option value="Ventas y Promos">Ventas y Promos</option>
+                <option value="Proveedores y Costos">Proveedores y Costos</option>
+                <option value="Redes Sociales">Redes Sociales</option>
+                <option value="Atención a Clientes">Atención a Clientes</option>
+              </select>
+            </div>
+            <div>
+              <label for="sug-notes" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Detalles (opcional)</label>
+              <textarea id="sug-notes" rows="3" placeholder="¿Cómo ayudaría a subir tus ganancias?" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400"></textarea>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white text-sm font-bold shadow-md shadow-rose-500/20 transition cursor-pointer">
+              Guardar Idea
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-7 p-6 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold">📌 Lista de ideas del negocio</h3>
+            <span id="ideas-count-label" class="text-xs font-bold text-stone-400">0 ideas</span>
+          </div>
+          <div id="user-suggestions-list" class="space-y-3">
+            <!-- Ideas del usuario -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================================================================== -->
+  <!-- BARRA FLOTANTE INFERIOR PARA MÓVILES (MUY CÓMODA PARA EL PULGAR)   -->
+  <!-- ================================================================== -->
+  <nav class="lg:hidden fixed bottom-3 inset-x-3 z-40 bg-white/95 dark:bg-stone-900/95 backdrop-blur-xl border border-stone-200/80 dark:border-stone-800 rounded-3xl shadow-xl shadow-stone-900/10 p-1.5 grid grid-cols-5 gap-1" aria-label="Navegación móvil">
+    <button data-tab="dashboard" class="nav-btn-mobile flex flex-col items-center justify-center py-2 px-1 rounded-2xl text-[10px] font-bold transition cursor-pointer">
+      <span class="text-base leading-none mb-1">🏠</span>
+      Resumen
+    </button>
+    <button data-tab="lots" class="nav-btn-mobile flex flex-col items-center justify-center py-2 px-1 rounded-2xl text-[10px] font-bold transition cursor-pointer">
+      <span class="text-base leading-none mb-1">👗</span>
+      Lotes
+    </button>
+    <button data-tab="finances" class="nav-btn-mobile flex flex-col items-center justify-center py-2 px-1 rounded-2xl text-[10px] font-bold transition cursor-pointer">
+      <span class="text-base leading-none mb-1">🧾</span>
+      Gastos
+    </button>
+    <button data-tab="cvu" class="nav-btn-mobile flex flex-col items-center justify-center py-2 px-1 rounded-2xl text-[10px] font-bold transition cursor-pointer">
+      <span class="text-base leading-none mb-1">📈</span>
+      CVU
+    </button>
+    <button data-tab="suggestions" class="nav-btn-mobile flex flex-col items-center justify-center py-2 px-1 rounded-2xl text-[10px] font-bold transition cursor-pointer">
+      <span class="text-base leading-none mb-1">💡</span>
+      Ideas
+    </button>
+  </nav>
+
+  <!-- ================================================================== -->
+  <!-- MODAL AMIGABLE PARA AGREGAR / EDITAR LOTE DE ROPA                  -->
+  <!-- ================================================================== -->
+  <div id="lot-modal" class="hidden fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-stone-100 dark:border-stone-800 flex items-center justify-between">
+        <h3 id="lot-modal-title" class="text-lg font-extrabold">Nuevo Lote de Ropa</h3>
+        <button id="btn-close-lot-modal" class="p-2 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-500 transition cursor-pointer" aria-label="Cerrar">✕</button>
+      </div>
+
+      <form id="lot-form" class="p-6 space-y-4">
+        <input id="lot-id" type="hidden" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="lot-name" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Nombre del lote</label>
+            <input id="lot-name" type="text" required placeholder="Ej. Blusas de Lino Verano" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rose-400" />
+          </div>
+          <div>
+            <label for="lot-emoji" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Tipo</label>
+            <select id="lot-emoji" class="w-full px-3 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rose-400">
+              <option value="👗">👗 Vestidos</option>
+              <option value="👚">👚 Blusas</option>
+              <option value="👖">👖 Jeans</option>
+              <option value="👕">👕 Playeras</option>
+              <option value="🧥">🧥 Chamarras</option>
+              <option value="👟">👟 Calzado</option>
+              <option value="👜">👜 Accesorios</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="lot-total-pieces" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Total de piezas</label>
+            <input id="lot-total-pieces" type="number" min="1" required value="20" class="lot-live-input w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-400" />
+          </div>
+          <div>
+            <label for="lot-sold-pieces" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Piezas ya vendidas</label>
+            <input id="lot-sold-pieces" type="number" min="0" required value="0" class="lot-live-input w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-400" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="lot-cost" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Costo del lote ($)</label>
+            <input id="lot-cost" type="number" min="0" step="10" required value="2800" class="lot-live-input w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-400" />
+          </div>
+          <div>
+            <label for="lot-extra" class="block text-xs font-bold text-stone-600 dark:text-stone-300 mb-1">Extras (envío/bolsas)</label>
+            <input id="lot-extra" type="number" min="0" step="10" required value="200" class="lot-live-input w-full px-3.5 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-400" />
+          </div>
+          <div>
+            <label for="lot-sale-price" class="block text-xs font-bold text-rose-600 dark:text-rose-400 mb-1">Precio venta / pza</label>
+            <input id="lot-sale-price" type="number" min="0" step="5" required value="290" class="lot-live-input w-full px-3.5 py-2.5 rounded-xl bg-rose-50/60 dark:bg-rose-950/30 border border-rose-300 dark:border-rose-800 text-sm font-extrabold tabular-nums focus:outline-none focus:ring-2 focus:ring-rose-400" />
+          </div>
+        </div>
+
+        <!-- Vista previa instantánea del ROI del lote -->
+        <div id="lot-modal-preview" class="p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-800/70 border border-stone-200/80 dark:border-stone-700 grid grid-cols-3 gap-2 text-center">
+          <div>
+            <span class="block text-[10px] font-semibold text-stone-400">Costo / pza</span>
+            <span id="prev-unit-cost" class="text-sm font-extrabold tabular-nums">$0</span>
+          </div>
+          <div>
+            <span class="block text-[10px] font-semibold text-stone-400">Ganas / pza</span>
+            <span id="prev-unit-profit" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">$0</span>
+          </div>
+          <div>
+            <span class="block text-[10px] font-semibold text-stone-400">ROI / pza</span>
+            <span id="prev-unit-roi" class="text-sm font-extrabold text-rose-600 dark:text-rose-400 tabular-nums">0%</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-lot-modal" class="px-4 py-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-sm font-bold transition cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white text-sm font-bold shadow-md shadow-rose-500/20 transition cursor-pointer">
+            Guardar Lote
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- MODAL DE CONFIRMACIÓN PERSONALIZADO (SIN alert NI confirm)         -->
+  <!-- ================================================================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-stone-950/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-2xl p-6 space-y-4">
+      <div class="space-y-1">
+        <h3 id="confirm-title" class="text-base font-extrabold">¿Confirmar acción?</h3>
+        <p id="confirm-message" class="text-sm text-stone-500 dark:text-stone-400">Esta acción no se puede deshacer.</p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btn-confirm-cancel" class="px-4 py-2 rounded-xl bg-stone-100 dark:bg-stone-800 text-sm font-bold transition cursor-pointer">Cancelar</button>
+        <button id="btn-confirm-ok" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold transition cursor-pointer">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================== -->
+  <!-- LÓGICA DE LA APLICACIÓN (ESTADO, ROI, GASTOS, CVU Y SUGERENCIAS)   -->
+  <!-- ================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'modacontrol_v3_friendly_state';
+
+      // Estado inicial amigable con ejemplos realistas de una tienda de ropa por pieza
+      const DEFAULT_STATE = {
+        activeTab: 'dashboard',
+        currency: 'MXN',
+        theme: 'light',
+        lotFilter: 'all',
+        lotSearch: '',
+        targetMonthlyProfit: 10000,
+        cvu: {
+          useRealData: true,
+          price: 315,
+          variableCost: 162,
+          fixedCosts: 10800,
+          currentVolume: 64,
+          targetProfit: 10000,
+          taxRate: 0,
+        },
+        lots: [
+          {
+            id: 'lot-1',
+            name: 'Blusas de Lino Casual',
+            emoji: '👚',
+            totalPieces: 30,
+            soldPieces: 22,
+            lotCost: 4200,
+            extraCosts: 300,
+            salePrice: 290,
+          },
+          {
+            id: 'lot-2',
+            name: 'Jeans Mom Fit Mezclilla',
+            emoji: '👖',
+            totalPieces: 24,
+            soldPieces: 18,
+            lotCost: 4560,
+            extraCosts: 360,
+            salePrice: 390,
+          },
+          {
+            id: 'lot-3',
+            name: 'Vestidos Midi Estampados',
+            emoji: '👗',
+            totalPieces: 18,
+            soldPieces: 11,
+            lotCost: 3420,
+            extraCosts: 270,
+            salePrice: 430,
+          },
+          {
+            id: 'lot-4',
+            name: 'Playeras Oversize Algodón',
+            emoji: '👕',
+            totalPieces: 35,
+            soldPieces: 19,
+            lotCost: 3500,
+            extraCosts: 350,
+            salePrice: 210,
+          },
+        ],
+        monthlyExpenses: [
+          { id: 'exp-1', name: 'Renta del local / punto de venta', amount: 5500 },
+          { id: 'exp-2', name: 'Luz, internet y teléfono', amount: 1100 },
+          { id: 'exp-3', name: 'Publicidad en Instagram y Facebook', amount: 1800 },
+          { id: 'exp-4', name: 'Bolsas, ganchos y etiquetas', amount: 900 },
+          { id: 'exp-5', name: 'Apoyo en entregas / gasolina', amount: 1500 },
+        ],
+        suggestions: [
+          {
+            id: 'sug-1',
+            title: 'Armar combo de 2 Playeras Oversize con $30 de ahorro',
+            category: 'Ventas y Promos',
+            notes: 'Aumenta el ticket promedio sin bajar demasiado el margen por pieza.',
+            votes: 5,
+            done: false,
+          },
+          {
+            id: 'sug-2',
+            title: 'Hacer Live corto de 15 min los viernes mostrando los vestidos',
+            category: 'Redes Sociales',
+            notes: 'Los vestidos tienen el margen por pieza más alto y cubren rápido la renta.',
+            votes: 4,
+            done: false,
+          },
+        ],
+      };
+
+      let state = loadState();
+      let confirmCallback = null;
+
+      /**
+       * Carga el estado desde localStorage con manejo seguro de errores.
+       */
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          return {
+            ...structuredClone(DEFAULT_STATE),
+            ...parsed,
+            lots: Array.isArray(parsed.lots) ? parsed.lots : structuredClone(DEFAULT_STATE.lots),
+            monthlyExpenses: Array.isArray(parsed.monthlyExpenses)
+              ? parsed.monthlyExpenses
+              : structuredClone(DEFAULT_STATE.monthlyExpenses),
+            suggestions: Array.isArray(parsed.suggestions)
+              ? parsed.suggestions
+              : structuredClone(DEFAULT_STATE.suggestions),
+            cvu: {
+              ...structuredClone(DEFAULT_STATE.cvu),
+              ...(parsed.cvu && typeof parsed.cvu === 'object' ? parsed.cvu : {}),
+            },
+          };
+        } catch (err) {
+          console.error('Error al cargar estado:', err);
+          return structuredClone(DEFAULT_STATE);
+        }
+      }
+
+      /**
+       * Guarda el estado actual en localStorage.
+       */
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Error al guardar estado:', err);
+        }
+      }
+
+      /**
+       * Formatea montos según la moneda elegida por el usuario.
+       */
+      function formatCurrency(value) {
+        const num = Number.isFinite(Number(value)) ? Number(value) : 0;
+        const symbol = state.currency === 'EUR' ? '€' : '$';
+        const formatted = Math.abs(num).toLocaleString('es-MX', {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: Math.abs(num) < 100 && num % 1 !== 0 ? 2 : 0,
+        });
+        return `${num < 0 ? '-' : ''}${symbol}${formatted}`;
+      }
+
+      /**
+       * Escapa HTML para evitar inyecciones al renderizar textos ingresados por el usuario.
+       */
+      function escapeHTML(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /**
+       * Muestra una notificación Toast suave y no intrusiva.
+       */
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const styles = {
+          success: 'bg-emerald-600 text-white',
+          error: 'bg-rose-600 text-white',
+          info: 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900',
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-bold flex items-center justify-between gap-3 transition-all duration-300 ${styles[type] || styles.info}`;
+        toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-1');
+          setTimeout(() => toast.remove(), 280);
+        }, 2600);
+      }
+
+      /**
+       * Abre el modal de confirmación personalizado (reemplazo seguro de confirm()).
+       */
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        confirmCallback = onConfirm;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+      }
+
+      /**
+       * Calcula métricas exactas por lote (costo por pieza, ganancia, ROI, recuperación).
+       */
+      function enrichLot(lot) {
+        const totalPieces = Math.max(1, Math.round(Number(lot.totalPieces || 1)));
+        const soldPieces = Math.min(totalPieces, Math.max(0, Math.round(Number(lot.soldPieces || 0))));
+        const remainingPieces = totalPieces - soldPieces;
+        const lotCost = Math.max(0, Number(lot.lotCost || 0));
+        const extraCosts = Math.max(0, Number(lot.extraCosts || 0));
+        const totalInvestment = lotCost + extraCosts;
+        const salePrice = Math.max(0, Number(lot.salePrice || 0));
+
+        const unitCost = totalInvestment / totalPieces;
+        const profitPerPiece = salePrice - unitCost;
+        const roiPerPiece = unitCost > 0 ? (profitPerPiece / unitCost) * 100 : 0;
+
+        const revenueSoFar = soldPieces * salePrice;
+        const grossProfitSoFar = soldPieces * profitPerPiece;
+        const piecesToRecoverLot = salePrice > 0 ? Math.ceil(totalInvestment / salePrice) : null;
+        const piecesLeftToRecover =
+          piecesToRecoverLot !== null ? Math.max(0, piecesToRecoverLot - soldPieces) : null;
+        const soldPct = (soldPieces / totalPieces) * 100;
+
+        return {
+          ...lot,
+          totalPieces,
+          soldPieces,
+          remainingPieces,
+          lotCost,
+          extraCosts,
+          totalInvestment,
+          salePrice,
+          unitCost,
+          profitPerPiece,
+          roiPerPiece,
+          revenueSoFar,
+          grossProfitSoFar,
+          piecesToRecoverLot,
+          piecesLeftToRecover,
+          soldPct,
+        };
+      }
+
+      /**
+       * Calcula el balance global mensual del negocio de ropa.
+       */
+      function calcMonthlySummary() {
+        const enrichedLots = state.lots.map(enrichLot);
+        const totalExpenses = state.monthlyExpenses.reduce((sum, e) => sum + Math.max(0, Number(e.amount || 0)), 0);
+        const totalPiecesSold = enrichedLots.reduce((sum, l) => sum + l.soldPieces, 0);
+        const totalPiecesAvailable = enrichedLots.reduce((sum, l) => sum + l.totalPieces, 0);
+        const totalRevenue = enrichedLots.reduce((sum, l) => sum + l.revenueSoFar, 0);
+        const totalGrossProfit = enrichedLots.reduce((sum, l) => sum + l.grossProfitSoFar, 0);
+        const netMonthlyProfit = totalGrossProfit - totalExpenses;
+
+        // Promedios ponderados por piezas vendidas (o disponibles si aún no hay ventas)
+        let avgProfitPerPiece = 0;
+        let avgRoiPerPiece = 0;
+
+        if (totalPiecesSold > 0) {
+          const soldCost = enrichedLots.reduce((sum, l) => sum + l.soldPieces * l.unitCost, 0);
+          avgProfitPerPiece = totalGrossProfit / totalPiecesSold;
+          avgRoiPerPiece = soldCost > 0 ? (totalGrossProfit / soldCost) * 100 : 0;
+        } else if (totalPiecesAvailable > 0) {
+          const potProfit = enrichedLots.reduce((sum, l) => sum + l.totalPieces * l.profitPerPiece, 0);
+          const potCost = enrichedLots.reduce((sum, l) => sum + l.totalInvestment, 0);
+          avgProfitPerPiece = potProfit / totalPiecesAvailable;
+          avgRoiPerPiece = potCost > 0 ? (potProfit / potCost) * 100 : 0;
+        }
+
+        const breakEvenPieces = avgProfitPerPiece > 0 ? Math.ceil(totalExpenses / avgProfitPerPiece) : 0;
+        const piecesRemainingToBreakEven = Math.max(0, breakEvenPieces - totalPiecesSold);
+        const targetProfit = Math.max(0, Number(state.targetMonthlyProfit || 0));
+        const goalPieces = avgProfitPerPiece > 0 ? Math.ceil((totalExpenses + targetProfit) / avgProfitPerPiece) : 0;
+        const dailyGoalPieces = goalPieces / 26;
+        const breakEvenProgressPct =
+          breakEvenPieces > 0 ? Math.min(100, (totalPiecesSold / breakEvenPieces) * 100) : totalPiecesSold > 0 ? 100 : 0;
+
+        return {
+          enrichedLots,
+          totalExpenses,
+          totalPiecesSold,
+          totalPiecesAvailable,
+          totalRevenue,
+          totalGrossProfit,
+          netMonthlyProfit,
+          avgProfitPerPiece,
+          avgRoiPerPiece,
+          breakEvenPieces,
+          piecesRemainingToBreakEven,
+          goalPieces,
+          dailyGoalPieces,
+          breakEvenProgressPct,
+        };
+      }
+
+      /**
+       * Obtiene los parámetros CVU reales desde los lotes y gastos registrados.
+       */
+      function getRealCvuInputs() {
+        const s = calcMonthlySummary();
+        let avgPrice = 0;
+        let avgVarCost = 0;
+
+        if (s.totalPiecesSold > 0) {
+          avgPrice = s.totalRevenue / s.totalPiecesSold;
+          avgVarCost = avgPrice - s.avgProfitPerPiece;
+        } else if (s.totalPiecesAvailable > 0) {
+          const potRev = s.enrichedLots.reduce((sum, l) => sum + l.totalPieces * l.salePrice, 0);
+          const potInv = s.enrichedLots.reduce((sum, l) => sum + l.totalInvestment, 0);
+          avgPrice = potRev / s.totalPiecesAvailable;
+          avgVarCost = potInv / s.totalPiecesAvailable;
+        }
+
+        return {
+          price: Math.round(avgPrice * 100) / 100,
+          variableCost: Math.round(avgVarCost * 100) / 100,
+          fixedCosts: Math.round(s.totalExpenses * 100) / 100,
+          currentVolume: s.totalPiecesSold,
+          targetProfit: Math.max(0, Number(state.targetMonthlyProfit || 0)),
+          taxRate: Math.min(60, Math.max(0, Number(state.cvu?.taxRate || 0))),
+        };
+      }
+
+      /**
+       * Ejecuta el Modelo Costo-Volumen-Utilidad (CVU) con validaciones matemáticas exactas.
+       */
+      function calcCvuModel(params) {
+        const price = Math.max(0, Number(params.price || 0));
+        const variableCost = Math.max(0, Number(params.variableCost || 0));
+        const fixedCosts = Math.max(0, Number(params.fixedCosts || 0));
+        const currentVolume = Math.max(0, Math.round(Number(params.currentVolume || 0)));
+        const targetProfit = Math.max(0, Number(params.targetProfit || 0));
+        const taxRate = Math.min(60, Math.max(0, Number(params.taxRate || 0)));
+        const taxFactor = 1 - taxRate / 100;
+
+        const mcUnit = price - variableCost;
+        const mcRatio = price > 0 ? mcUnit / price : 0;
+        const mcPct = mcRatio * 100;
+        const isViable = mcUnit > 0 && price > 0;
+
+        const totalSales = price * currentVolume;
+        const totalVariableCosts = variableCost * currentVolume;
+        const totalContributionMargin = mcUnit * currentVolume;
+        const totalCosts = fixedCosts + totalVariableCosts;
+        const operatingProfit = totalContributionMargin - fixedCosts;
+        const netProfitAfterTax = operatingProfit > 0 ? operatingProfit * taxFactor : operatingProfit;
+
+        const breakEvenExact = isViable ? fixedCosts / mcUnit : null;
+        const breakEvenUnits = isViable ? Math.ceil(breakEvenExact) : null;
+        const breakEvenSales = isViable ? (mcRatio > 0 ? fixedCosts / mcRatio : 0) : null;
+
+        const safetyMarginUnits = isViable ? currentVolume - breakEvenUnits : null;
+        const safetyMarginExactUnits = isViable ? currentVolume - breakEvenExact : null;
+        const safetyMarginSales = isViable ? totalSales - breakEvenSales : null;
+        const safetyMarginPct =
+          isViable && currentVolume > 0
+            ? ((currentVolume - breakEvenExact) / currentVolume) * 100
+            : isViable
+            ? -100
+            : null;
+
+        const requiredOperatingProfit = taxFactor > 0 ? targetProfit / taxFactor : targetProfit;
+        const goalExactUnits = isViable ? (fixedCosts + requiredOperatingProfit) / mcUnit : null;
+        const goalUnits = isViable ? Math.ceil(goalExactUnits) : null;
+        const goalSales = isViable ? goalUnits * price : null;
+        const goalDailyUnits = isViable ? goalUnits / 26 : null;
+        const unitsLeftForGoal = isViable ? Math.max(0, goalUnits - currentVolume) : null;
+        const gao = isViable && operatingProfit > 0 ? totalContributionMargin / operatingProfit : null;
+
+        return {
+          price,
+          variableCost,
+          fixedCosts,
+          currentVolume,
+          targetProfit,
+          taxRate,
+          mcUnit,
+          mcRatio,
+          mcPct,
+          isViable,
+          totalSales,
+          totalVariableCosts,
+          totalContributionMargin,
+          totalCosts,
+          operatingProfit,
+          netProfitAfterTax,
+          breakEvenExact,
+          breakEvenUnits,
+          breakEvenSales,
+          safetyMarginUnits,
+          safetyMarginExactUnits,
+          safetyMarginSales,
+          safetyMarginPct,
+          requiredOperatingProfit,
+          goalUnits,
+          goalSales,
+          goalDailyUnits,
+          unitsLeftForGoal,
+          gao,
+        };
+      }
+
+      /**
+       * Aplica el tema claro u oscuro.
+       */
+      function applyTheme() {
+        const html = document.documentElement;
+        const isDark = state.theme === 'dark';
+        html.classList.toggle('dark', isDark);
+        document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+        document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+        document.getElementById('currency-select').value = state.currency;
+      }
+
+      /**
+       * Actualiza pestañas activas tanto en escritorio como en móvil.
+       */
+      function updateNavigationUI() {
+        document.querySelectorAll('.view-section').forEach((sec) => {
+          sec.classList.toggle('hidden', sec.id !== `view-${state.activeTab}`);
+        });
+
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          const isActive = btn.dataset.tab === state.activeTab;
+          btn.className = `nav-btn px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+            isActive
+              ? 'bg-white dark:bg-stone-800 text-rose-600 dark:text-rose-400 shadow-sm'
+              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+          }`;
+        });
+
+        document.querySelectorAll('.nav-btn-mobile').forEach((btn) => {
+          const isActive = btn.dataset.tab === state.activeTab;
+          btn.className = `nav-btn-mobile flex flex-col items-center justify-center py-2 px-1 rounded-2xl text-[10px] font-bold transition cursor-pointer ${
+            isActive
+              ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'
+              : 'text-stone-500 dark:text-stone-400'
+          }`;
+        });
+
+        const pendingIdeas = state.suggestions.filter((s) => !s.done).length;
+        document.getElementById('nav-ideas-badge').textContent = pendingIdeas;
+      }
+
+      /**
+       * Renderiza la Vista 1: Resumen del Mes.
+       */
+      function renderDashboard() {
+        const s = calcMonthlySummary();
+
+        const heroCard = document.getElementById('hero-status-card');
+        const heroBadge = document.getElementById('hero-badge');
+        const heroHeadline = document.getElementById('hero-headline');
+        const heroSubtext = document.getElementById('hero-subtext');
+        const heroBar = document.getElementById('hero-progress-bar');
+
+        document.getElementById('hero-pieces-pill').textContent = `${s.totalPiecesSold} piezas vendidas`;
+        document.getElementById('hero-gross-profit').textContent = formatCurrency(s.totalGrossProfit);
+        document.getElementById('hero-fixed-expenses').textContent = formatCurrency(s.totalExpenses);
+        document.getElementById('hero-progress-label').textContent = `${s.totalPiecesSold} / ${s.breakEvenPieces} pzs`;
+        heroBar.style.width = `${s.breakEvenProgressPct.toFixed(1)}%`;
+
+        if (s.netMonthlyProfit >= 0 && s.totalPiecesSold > 0) {
+          heroCard.className =
+            'p-6 sm:p-8 rounded-3xl border border-emerald-200/80 dark:border-emerald-900/70 bg-gradient-to-br from-emerald-50 via-white to-teal-50/60 dark:from-emerald-950/40 dark:via-stone-900 dark:to-teal-950/30 shadow-sm transition-all';
+          heroBadge.textContent = '🎉 ¡Sí estás ganando este mes!';
+          heroBadge.className = 'px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-600 text-white';
+          heroHeadline.textContent = `Llevas ${formatCurrency(s.netMonthlyProfit)} libres después de pagar tus gastos`;
+          heroSubtext.textContent = `Ya cubriste tus ${formatCurrency(s.totalExpenses)} de gastos fijos. A partir de ahora, cada prenda que vendas suma aprox. ${formatCurrency(s.avgProfitPerPiece)} directos a tu bolsa.`;
+          heroBar.className = 'h-full rounded-full transition-all duration-500 bg-gradient-to-r from-emerald-500 to-teal-500';
+        } else {
+          heroCard.className =
+            'p-6 sm:p-8 rounded-3xl border border-amber-200/80 dark:border-amber-900/70 bg-gradient-to-br from-amber-50 via-white to-rose-50/70 dark:from-amber-950/30 dark:via-stone-900 dark:to-rose-950/30 shadow-sm transition-all';
+          heroBadge.textContent = '⏳ En camino a cubrir el mes';
+          heroBadge.className = 'px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-500 text-white';
+          heroHeadline.textContent =
+            s.piecesRemainingToBreakEven > 0
+              ? `Te faltan ${s.piecesRemainingToBreakEven} piezas para cubrir tus gastos`
+              : `Aún faltan ${formatCurrency(Math.abs(s.netMonthlyProfit))} para quedar tablas`;
+          heroSubtext.textContent = `Tus prendas ya generaron ${formatCurrency(s.totalGrossProfit)} de ganancia. Con ${s.piecesRemainingToBreakEven} piezas más cubres tus gastos fijos (${formatCurrency(s.totalExpenses)}) y empiezas a ganar libre.`;
+          heroBar.className = 'h-full rounded-full transition-all duration-500 bg-gradient-to-r from-amber-400 to-rose-500';
+        }
+
+        // KPIs
+        const netEl = document.getElementById('kpi-net-profit');
+        netEl.textContent = `${s.netMonthlyProfit >= 0 ? '+' : ''}${formatCurrency(s.netMonthlyProfit)}`;
+        netEl.className = `text-2xl font-extrabold tabular-nums ${
+          s.netMonthlyProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+        }`;
+        document.getElementById('kpi-net-sub').textContent =
+          s.netMonthlyProfit >= 0 ? 'Utilidad libre en mano' : `Faltan ${formatCurrency(Math.abs(s.netMonthlyProfit))}`;
+
+        document.getElementById('kpi-avg-roi').textContent = `${s.avgRoiPerPiece.toFixed(0)}%`;
+        document.getElementById('kpi-avg-profit-piece').textContent = `Ganas ${formatCurrency(s.avgProfitPerPiece)} / prenda`;
+
+        document.getElementById('kpi-breakeven').textContent = `${s.breakEvenPieces} pzs`;
+        document.getElementById('kpi-breakeven-sub').textContent =
+          s.piecesRemainingToBreakEven === 0 ? '¡Meta de equilibrio lograda!' : `Faltan ${s.piecesRemainingToBreakEven} pzs`;
+
+        document.getElementById('kpi-revenue').textContent = formatCurrency(s.totalRevenue);
+        document.getElementById('kpi-pieces-stock').textContent = `${s.totalPiecesSold} vendidas de ${s.totalPiecesAvailable}`;
+
+        // Venta rápida de hoy
+        const quickContainer = document.getElementById('dashboard-quick-lots');
+        if (s.enrichedLots.length === 0) {
+          quickContainer.innerHTML = `<p class="text-sm text-stone-400 py-6 text-center">Aún no tienes lotes registrados. Toca "+ Agregar Lote" para empezar.</p>`;
+        } else {
+          quickContainer.innerHTML = s.enrichedLots
+            .map(
+              (lot) => `
+              <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200/60 dark:border-stone-700/60 hover:border-rose-300 dark:hover:border-rose-800 transition">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-700 flex items-center justify-center text-lg shrink-0">${escapeHTML(lot.emoji || '👗')}</div>
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold truncate">${escapeHTML(lot.name)}</p>
+                    <p class="text-xs text-stone-500 dark:text-stone-400">
+                      Ganas <strong class="text-emerald-600 dark:text-emerald-400">${formatCurrency(lot.profitPerPiece)}</strong>/pza · Quedan <strong>${lot.remainingPieces}</strong>
+                    </p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button data-action="sell-minus" data-id="${lot.id}" ${lot.soldPieces <= 0 ? 'disabled' : ''} class="w-9 h-9 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 font-extrabold text-sm disabled:opacity-35 transition cursor-pointer">−</button>
+                  <span class="w-8 text-center text-sm font-extrabold tabular-nums">${lot.soldPieces}</span>
+                  <button data-action="sell-plus" data-id="${lot.id}" ${lot.remainingPieces <= 0 ? 'disabled' : ''} class="px-3 h-9 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs shadow-sm disabled:opacity-35 transition cursor-pointer">+1</button>
+                </div>
+              </div>
+            `
+            )
+            .join('');
+        }
+
+        // Planificador de meta mensual
+        const goalInput = document.getElementById('dash-goal-input');
+        if (document.activeElement !== goalInput) {
+          goalInput.value = state.targetMonthlyProfit;
+        }
+        const remainingGoal = Math.max(0, s.goalPieces - s.totalPiecesSold);
+        document.getElementById('dash-goal-pieces').textContent = `${s.goalPieces} pzs`;
+        document.getElementById('dash-goal-daily').textContent = `${s.dailyGoalPieces.toFixed(1)} pzs / día`;
+        document.getElementById('dash-goal-remaining').textContent =
+          remainingGoal === 0 ? '¡Meta cumplida! 🎉' : `${remainingGoal} pzs`;
+
+        // Consejo destacado
+        const bestLot = [...s.enrichedLots].sort((a, b) => b.profitPerPiece - a.profitPerPiece)[0];
+        document.getElementById('dash-top-tip').innerHTML = bestLot
+          ? `💡 <strong>Tip rápido:</strong> Tu prenda más rentable es <strong>${escapeHTML(bestLot.name)}</strong> (${formatCurrency(bestLot.profitPerPiece)} de ganancia por pieza y <strong>${bestLot.roiPerPiece.toFixed(0)}% de ROI</strong>). Impulsarla te ayuda a cubrir el mes más rápido.`
+          : `💡 Agrega tu primer lote para recibir consejos personalizados sobre tus precios y ganancias.`;
+
+        // Tabla comparativa por prenda
+        const tbody = document.getElementById('dash-comparison-tbody');
+        tbody.innerHTML = s.enrichedLots
+          .map((lot) => {
+            const piecesForMonth = lot.profitPerPiece > 0 ? Math.ceil(s.totalExpenses / lot.profitPerPiece) : null;
+            const roiClass =
+              lot.roiPerPiece >= 80
+                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                : lot.roiPerPiece >= 45
+                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300';
+
+            return `
+              <tr class="hover:bg-stone-50/70 dark:hover:bg-stone-800/40 transition">
+                <td class="py-3.5 pr-4 font-bold">
+                  <span class="mr-2">${escapeHTML(lot.emoji || '👗')}</span>${escapeHTML(lot.name)}
+                </td>
+                <td class="py-3.5 px-3 text-right text-stone-500 tabular-nums">${formatCurrency(lot.unitCost)}</td>
+                <td class="py-3.5 px-3 text-right font-semibold tabular-nums">${formatCurrency(lot.salePrice)}</td>
+                <td class="py-3.5 px-3 text-right font-extrabold ${lot.profitPerPiece >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'} tabular-nums">
+                  ${formatCurrency(lot.profitPerPiece)}
+                </td>
+                <td class="py-3.5 px-3 text-right">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-extrabold tabular-nums ${roiClass}">${lot.roiPerPiece.toFixed(0)}%</span>
+                </td>
+                <td class="py-3.5 pl-3 text-right font-bold tabular-nums">
+                  ${piecesForMonth !== null ? `${piecesForMonth} pzs` : 'No cubre'}
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      /**
+       * Renderiza la Vista 2: Mis Lotes y ROI por Pieza.
+       */
+      function renderLotsList() {
+        document.querySelectorAll('.lot-filter-btn').forEach((btn) => {
+          const active = btn.dataset.filter === state.lotFilter;
+          btn.className = `lot-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
+            active
+              ? 'bg-rose-500 text-white shadow-sm'
+              : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-700'
+          }`;
+        });
+
+        const term = state.lotSearch.trim().toLowerCase();
+        const filtered = state.lots
+          .map(enrichLot)
+          .filter((lot) => {
+            const matchesText = !term || lot.name.toLowerCase().includes(term);
+            if (!matchesText) return false;
+            if (state.lotFilter === 'active') return lot.remainingPieces > 0;
+            if (state.lotFilter === 'soldout') return lot.remainingPieces === 0;
+            return true;
+          });
+
+        const grid = document.getElementById('lots-grid');
+        if (filtered.length === 0) {
+          grid.innerHTML = `
+            <div class="md:col-span-2 p-10 rounded-3xl bg-white dark:bg-stone-900 border border-dashed border-stone-300 dark:border-stone-700 text-center space-y-2">
+              <p class="text-2xl">🛍️</p>
+              <p class="text-sm font-bold">No encontramos lotes con ese filtro</p>
+              <p class="text-xs text-stone-500">Prueba cambiando la búsqueda o registra un lote nuevo.</p>
+            </div>
+          `;
+          return;
+        }
+
+        grid.innerHTML = filtered
+          .map((lot) => {
+            const roiBadge =
+              lot.roiPerPiece >= 80
+                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                : lot.roiPerPiece >= 45
+                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300';
+
+            const recoverText =
+              lot.piecesLeftToRecover === 0
+                ? '✅ ¡Inversión del lote recuperada!'
+                : lot.piecesLeftToRecover !== null
+                ? `Te faltan <strong>${lot.piecesLeftToRecover} pzs</strong> para recuperar lo invertido`
+                : 'Define un precio de venta';
+
+            return `
+              <article class="p-5 sm:p-6 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/70 dark:border-stone-800 shadow-sm flex flex-col justify-between gap-4">
+                <div class="space-y-4">
+                  <!-- Encabezado del lote -->
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-12 h-12 rounded-2xl bg-[#FAF8F5] dark:bg-stone-800 border border-stone-200/70 dark:border-stone-700 flex items-center justify-center text-2xl shrink-0">
+                        ${escapeHTML(lot.emoji || '👗')}
+                      </div>
+                      <div class="min-w-0">
+                        <h3 class="text-base font-extrabold truncate">${escapeHTML(lot.name)}</h3>
+                        <p class="text-xs text-stone-500 dark:text-stone-400">
+                          Inversión total: <strong>${formatCurrency(lot.totalInvestment)}</strong> (${lot.totalPieces} pzs)
+                        </p>
+                      </div>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-extrabold shrink-0 tabular-nums ${roiBadge}">
+                      ROI ${lot.roiPerPiece.toFixed(0)}%
+                    </span>
+                  </div>
+
+                  <!-- 3 métricas claras por pieza -->
+                  <div class="grid grid-cols-3 gap-2.5 text-center">
+                    <div class="p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/70">
+                      <span class="block text-[11px] font-semibold text-stone-500">Costo / pza</span>
+                      <span class="text-sm sm:text-base font-extrabold tabular-nums">${formatCurrency(lot.unitCost)}</span>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-stone-50 dark:bg-stone-800/70">
+                      <span class="block text-[11px] font-semibold text-stone-500">Vendes en</span>
+                      <span class="text-sm sm:text-base font-extrabold tabular-nums">${formatCurrency(lot.salePrice)}</span>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30">
+                      <span class="block text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">Ganas / pza</span>
+                      <span class="text-sm sm:text-base font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">${formatCurrency(lot.profitPerPiece)}</span>
+                    </div>
+                  </div>
+
+                  <!-- Barra de ventas y recuperación -->
+                  <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs font-bold">
+                      <span>Vendidas: ${lot.soldPieces} de ${lot.totalPieces}</span>
+                      <span class="text-stone-500">Quedan ${lot.remainingPieces} pzs</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-stone-200/80 dark:bg-stone-800 overflow-hidden">
+                      <div class="h-full rounded-full bg-gradient-to-r from-rose-500 to-amber-500 transition-all duration-300" style="width: ${lot.soldPct.toFixed(1)}%"></div>
+                    </div>
+                    <p class="text-xs text-stone-500 dark:text-stone-400">${recoverText}</p>
+                  </div>
+                </div>
+
+                <!-- Controles táctiles -->
+                <div class="pt-3 border-t border-stone-100 dark:border-stone-800 flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <button data-action="sell-minus" data-id="${lot.id}" ${lot.soldPieces <= 0 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-xs font-extrabold disabled:opacity-35 transition cursor-pointer">−1</button>
+                    <button data-action="sell-plus" data-id="${lot.id}" ${lot.remainingPieces <= 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-extrabold shadow-sm disabled:opacity-35 transition cursor-pointer">+1 Vendida</button>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button data-action="edit-lot" data-id="${lot.id}" class="px-3 py-2 rounded-xl text-xs font-bold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition cursor-pointer">Editar</button>
+                    <button data-action="delete-lot" data-id="${lot.id}" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition cursor-pointer">Eliminar</button>
+                  </div>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+      }
+
+      /**
+       * Renderiza la Vista 3: Gastos del Mes y Simulador de Compra.
+       */
+      function renderFinancesAndSimulator() {
+        const totalExp = state.monthlyExpenses.reduce((sum, e) => sum + Math.max(0, Number(e.amount || 0)), 0);
+        document.getElementById('expenses-total-pill').textContent = formatCurrency(totalExp);
+
+        const list = document.getElementById('expenses-list');
+        if (state.monthlyExpenses.length === 0) {
+          list.innerHTML = `<p class="text-xs text-stone-400 text-center py-6">No has registrado gastos fijos del mes.</p>`;
+        } else {
+          list.innerHTML = state.monthlyExpenses
+            .map(
+              (exp) => `
+              <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-stone-50 dark:bg-stone-800/60 border border-stone-200/60 dark:border-stone-700/60">
+                <span class="text-sm font-semibold truncate">${escapeHTML(exp.name)}</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-sm font-extrabold tabular-nums">${formatCurrency(exp.amount)}</span>
+                  <button data-action="delete-exp" data-id="${exp.id}" class="w-7 h-7 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer" title="Quitar gasto">✕</button>
+                </div>
+              </div>
+            `
+            )
+            .join('');
+        }
+
+        // Simulador de lote
+        const pieces = Math.max(1, Number(document.getElementById('sim-pieces').value || 1));
+        const lotCost = Math.max(0, Number(document.getElementById('sim-lot-cost').value || 0));
+        const extra = Math.max(0, Number(document.getElementById('sim-extra').value || 0));
+        const price = Math.max(0, Number(document.getElementById('sim-price').value || 0));
+
+        const totalInv = lotCost + extra;
+        const unitCost = totalInv / pieces;
+        const unitProfit = price - unitCost;
+        const roi = unitCost > 0 ? (unitProfit / unitCost) * 100 : 0;
+        const recover = price > 0 ? Math.ceil(totalInv / price) : 0;
+
+        document.getElementById('sim-unit-cost').textContent = formatCurrency(unitCost);
+        document.getElementById('sim-unit-profit').textContent = formatCurrency(unitProfit);
+        document.getElementById('sim-roi').textContent = `${roi.toFixed(0)}%`;
+        document.getElementById('sim-recover').textContent = price > 0 ? `${recover} pzs` : '—';
+
+        const adviceEl = document.getElementById('sim-advice-box');
+        if (unitProfit <= 0) {
+          adviceEl.className = 'p-4 rounded-2xl text-xs sm:text-sm leading-relaxed border bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200';
+          adviceEl.innerHTML = `🚨 <strong>No conviene comprarlo así:</strong> Cada pieza te cuesta <strong>${formatCurrency(unitCost)}</strong> y la venderías en <strong>${formatCurrency(price)}</strong>. Necesitas subir el precio o negociar un mejor costo.`;
+        } else if (roi >= 80) {
+          adviceEl.className = 'p-4 rounded-2xl text-xs sm:text-sm leading-relaxed border bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200';
+          adviceEl.innerHTML = `🌟 <strong>¡Excelente compra!</strong> Con un ROI de <strong>${roi.toFixed(0)}%</strong> recuperas toda tu inversión vendiendo solo <strong>${recover} de ${pieces} piezas</strong> y el resto será ganancia limpia (${formatCurrency(unitProfit * pieces)} totales si vendes todo el lote).`;
+        } else if (roi >= 45) {
+          adviceEl.className = 'p-4 rounded-2xl text-xs sm:text-sm leading-relaxed border bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200';
+          adviceEl.innerHTML = `👍 <strong>Compra aceptable:</strong> Te deja <strong>${formatCurrency(unitProfit)}</strong> por pieza. Si logras venderlas rápido funciona bien; si quieres un margen más cómodo (80%), prueba vender cada prenda en <strong>${formatCurrency(Math.ceil((unitCost * 1.8) / 5) * 5)}</strong>.`;
+        } else {
+          const ideal = Math.ceil((unitCost * 1.8) / 5) * 5;
+          adviceEl.className = 'p-4 rounded-2xl text-xs sm:text-sm leading-relaxed border bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200';
+          adviceEl.innerHTML = `⚠️ <strong>Margen muy apretado:</strong> Con solo ${roi.toFixed(0)}% de ROI te costará cubrir la renta y gastos del mes. Para que valga la pena, intenta vender cada pieza en al menos <strong>${formatCurrency(ideal)}</strong>.`;
+        }
+      }
+
+      /**
+       * Renderiza la Gráfica SVG limpia y amigable del Modelo CVU.
+       */
+      function renderCvuChart(cvu) {
+        const wrapper = document.getElementById('cvu-chart-wrapper');
+        const W = 640;
+        const H = 290;
+        const pad = { top: 26, right: 26, bottom: 42, left: 74 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        const baseMaxQ = Math.max(
+          10,
+          cvu.currentVolume,
+          cvu.isViable ? cvu.breakEvenUnits : 0,
+          cvu.isViable && cvu.goalUnits ? Math.min(cvu.goalUnits, (cvu.breakEvenUnits || 20) * 2.4) : 0
+        );
+        const maxQ = Math.max(10, Math.ceil(baseMaxQ * 1.22));
+        const maxRev = cvu.price * maxQ;
+        const maxCost = cvu.fixedCosts + cvu.variableCost * maxQ;
+        const maxY = Math.max(100, Math.max(maxRev, maxCost) * 1.12);
+
+        const mapX = (q) => pad.left + (Math.max(0, Math.min(maxQ, q)) / maxQ) * plotW;
+        const mapY = (val) => pad.top + plotH - (Math.max(0, Math.min(maxY, val)) / maxY) * plotH;
+
+        const y0 = mapY(0);
+        const yFc = mapY(cvu.fixedCosts);
+        const yRevEnd = mapY(maxRev);
+        const yCostEnd = mapY(maxCost);
+        const x0 = mapX(0);
+        const xEnd = mapX(maxQ);
+
+        let gridLines = '';
+        for (let i = 0; i <= 4; i++) {
+          const val = (maxY / 4) * i;
+          const y = mapY(val);
+          gridLines += `
+            <line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${xEnd.toFixed(1)}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="4 4" />
+            <text x="${pad.left - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="currentColor" opacity="0.6" font-size="10" font-weight="600">${escapeHTML(formatCurrency(val))}</text>
+          `;
+        }
+
+        let xLabels = '';
+        for (let i = 0; i <= 4; i++) {
+          const qVal = Math.round((maxQ / 4) * i);
+          const x = mapX(qVal);
+          xLabels += `<text x="${x.toFixed(1)}" y="${H - 16}" text-anchor="middle" fill="currentColor" opacity="0.6" font-size="10" font-weight="600">${qVal} pzs</text>`;
+        }
+
+        let zonesMarkup = '';
+        let peMarker = '';
+        if (cvu.isViable && cvu.breakEvenExact <= maxQ) {
+          const xPe = mapX(cvu.breakEvenExact);
+          const yPe = mapY(cvu.breakEvenSales);
+
+          if (cvu.breakEvenExact > 0) {
+            zonesMarkup += `<polygon points="${x0.toFixed(1)},${yFc.toFixed(1)} ${xPe.toFixed(1)},${yPe.toFixed(1)} ${x0.toFixed(1)},${y0.toFixed(1)}" fill="#f43f5e" fill-opacity="0.12" />`;
+          }
+          zonesMarkup += `<polygon points="${xPe.toFixed(1)},${yPe.toFixed(1)} ${xEnd.toFixed(1)},${yRevEnd.toFixed(1)} ${xEnd.toFixed(1)},${yCostEnd.toFixed(1)}" fill="#10b981" fill-opacity="0.15" />`;
+
+          const labelAnchor = xPe > W - 165 ? 'end' : 'start';
+          const labelOffsetX = xPe > W - 165 ? -10 : 10;
+          const labelY = Math.max(pad.top + 16, yPe - 12);
+
+          peMarker = `
+            <line x1="${xPe.toFixed(1)}" y1="${yPe.toFixed(1)}" x2="${xPe.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3" />
+            <circle cx="${xPe.toFixed(1)}" cy="${yPe.toFixed(1)}" r="6" fill="#f59e0b" stroke="#ffffff" stroke-width="2.5" />
+            <text x="${(xPe + labelOffsetX).toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="${labelAnchor}" fill="#d97706" font-size="11" font-weight="800">
+              Equilibrio: ${cvu.breakEvenUnits} pzs
+            </text>
+          `;
+        } else {
+          zonesMarkup = `<polygon points="${x0.toFixed(1)},${yFc.toFixed(1)} ${xEnd.toFixed(1)},${yCostEnd.toFixed(1)} ${xEnd.toFixed(1)},${yRevEnd.toFixed(1)} ${x0.toFixed(1)},${y0.toFixed(1)}" fill="#f43f5e" fill-opacity="0.12" />`;
+        }
+
+        const xCur = mapX(cvu.currentVolume);
+        const yCurRev = mapY(cvu.totalSales);
+        const curAnchor = xCur > W - 110 ? 'end' : 'start';
+        const curOffset = xCur > W - 110 ? -8 : 8;
+
+        wrapper.innerHTML = `
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto text-stone-700 dark:text-stone-300" role="img" aria-label="Gráfica del modelo Costo Volumen Utilidad">
+            ${gridLines}
+            ${zonesMarkup}
+            <line x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${y0.toFixed(1)}" stroke="currentColor" stroke-opacity="0.25" stroke-width="1.5" />
+            <line x1="${pad.left}" y1="${y0.toFixed(1)}" x2="${xEnd.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="currentColor" stroke-opacity="0.25" stroke-width="1.5" />
+            <line x1="${x0.toFixed(1)}" y1="${yFc.toFixed(1)}" x2="${xEnd.toFixed(1)}" y2="${yFc.toFixed(1)}" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 4" />
+            <line x1="${x0.toFixed(1)}" y1="${yFc.toFixed(1)}" x2="${xEnd.toFixed(1)}" y2="${yCostEnd.toFixed(1)}" stroke="#f43f5e" stroke-width="2.75" stroke-linecap="round" />
+            <line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${xEnd.toFixed(1)}" y2="${yRevEnd.toFixed(1)}" stroke="#10b981" stroke-width="2.75" stroke-linecap="round" />
+            <line x1="${xCur.toFixed(1)}" y1="${pad.top}" x2="${xCur.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="#6366f1" stroke-width="2" stroke-dasharray="5 3" />
+            <circle cx="${xCur.toFixed(1)}" cy="${yCurRev.toFixed(1)}" r="5.5" fill="#6366f1" stroke="#ffffff" stroke-width="2.5" />
+            <text x="${(xCur + curOffset).toFixed(1)}" y="${pad.top + 12}" text-anchor="${curAnchor}" fill="#6366f1" font-size="11" font-weight="800">Hoy: ${cvu.currentVolume} pzs</text>
+            ${peMarker}
+            ${xLabels}
+            <text x="${(pad.left + xEnd) / 2}" y="${H - 2}" text-anchor="middle" fill="currentColor" opacity="0.55" font-size="10" font-weight="700">Cantidad de prendas vendidas al mes (Q)</text>
+          </svg>
+        `;
+      }
+
+      /**
+       * Construye interpretaciones concretas, cálidas y 100% precisas del modelo CVU.
+       */
+      function buildCvuInterpretations(cvu) {
+        if (!cvu.isViable) {
+          return {
+            statusLabel: 'Pérdida por prenda',
+            statusClass: 'bg-rose-600 text-white',
+            bannerClass: 'bg-rose-50 dark:bg-rose-950/35 border-rose-200 dark:border-rose-800 text-rose-950 dark:text-rose-100',
+            bannerHtml: `🚨 <strong>Atención con tu precio:</strong> Tu precio de venta (${formatCurrency(cvu.price)}) es menor o igual al costo variable por prenda (${formatCurrency(cvu.variableCost)}). <strong>Pierdes ${formatCurrency(Math.abs(cvu.mcUnit))} en cada pieza</strong>, así que vender más solo agranda la pérdida.`,
+            cards: [
+              {
+                icon: '🔧',
+                badge: '1. Qué corregir primero',
+                tone: 'rose',
+                title: 'Sube tu precio por encima del costo',
+                body: `Debes vender cada pieza arriba de <strong>${formatCurrency(cvu.variableCost)}</strong>. Un precio sugerido para empezar a respirar es <strong>${formatCurrency(Math.ceil((cvu.variableCost * 1.65) / 5) * 5)}</strong>.`,
+              },
+              {
+                icon: '📉',
+                badge: '2. Resultado actual',
+                tone: 'amber',
+                title: `Pérdida del mes: ${formatCurrency(cvu.operatingProfit)}`,
+                body: `Con ${cvu.currentVolume} piezas vendidas pierdes ${formatCurrency(Math.abs(cvu.operatingProfit))} al sumar los gastos fijos (${formatCurrency(cvu.fixedCosts)}) más la pérdida por prenda.`,
+              },
+            ],
+          };
+        }
+
+        let statusLabel = '';
+        let statusClass = '';
+        let bannerClass = '';
+        let bannerHtml = '';
+
+        if (cvu.operatingProfit > 0) {
+          statusLabel = '✅ Zona de Ganancia';
+          statusClass = 'bg-emerald-600 text-white';
+          bannerClass = 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100';
+          bannerHtml = `🎉 <strong>¡Vas muy bien! Tu negocio es rentable con este volumen:</strong> Al vender <strong>${cvu.currentVolume} piezas</strong> superaste tu punto de equilibrio (${cvu.breakEvenUnits} piezas), pagaste todos tus costos y te quedan <strong>${formatCurrency(cvu.operatingProfit)} de utilidad operativa</strong>${cvu.taxRate > 0 ? ` (${formatCurrency(cvu.netProfitAfterTax)} libres después de impuestos)` : ''}.`;
+        } else if (Math.abs(cvu.operatingProfit) < 1) {
+          statusLabel = '⚖️ Tablas ($0)';
+          statusClass = 'bg-amber-500 text-white';
+          bannerClass = 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-950 dark:text-amber-100';
+          bannerHtml = `⚖️ <strong>Estás exactamente tablas:</strong> Con ${cvu.currentVolume} piezas pagas el 100% de tus costos fijos y de mercancía, pero todavía no queda dinero libre. Desde la pieza <strong>${cvu.breakEvenUnits + 1}</strong> ya empiezas a ganar <strong>${formatCurrency(cvu.mcUnit)}</strong> netos por prenda.`;
+        } else {
+          const missing = Math.max(1, cvu.breakEvenUnits - cvu.currentVolume);
+          statusLabel = '⚠️ Zona de Pérdida';
+          statusClass = 'bg-rose-600 text-white';
+          bannerClass = 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800 text-rose-950 dark:text-rose-100';
+          bannerHtml = `📌 <strong>Todavía no cubres tus gastos del mes:</strong> Con ${cvu.currentVolume} piezas generas ${formatCurrency(cvu.totalContributionMargin)}, pero tus gastos fijos son ${formatCurrency(cvu.fixedCosts)} (faltan <strong>${formatCurrency(Math.abs(cvu.operatingProfit))}</strong>). Necesitas vender <strong>${missing} piezas más</strong> para salir de pérdidas.`;
+        }
+
+        const cards = [
+          {
+            icon: '🏷️',
+            badge: '1. Margen de Contribución',
+            tone: 'rose',
+            title: `Cada prenda te aporta ${formatCurrency(cvu.mcUnit)} (${cvu.mcPct.toFixed(1)}%)`,
+            body: `Cuando cobras <strong>${formatCurrency(cvu.price)}</strong>, apartas <strong>${formatCurrency(cvu.variableCost)}</strong> para reponer la prenda y te sobran <strong>${formatCurrency(cvu.mcUnit)}</strong> (es decir, ${Math.round(cvu.mcPct)} de cada 100 pesos) para pagar tus gastos fijos del mes.`,
+          },
+          {
+            icon: '⚖️',
+            badge: '2. Punto de Equilibrio',
+            tone: 'amber',
+            title: `Mínimo al mes: ${cvu.breakEvenUnits} piezas (${formatCurrency(cvu.breakEvenSales)})`,
+            body:
+              cvu.fixedCosts === 0
+                ? `Como no tienes costos fijos registrados, ganas dinero desde la <strong>primera prenda vendida</strong>.`
+                : `De la pieza 1 a la <strong>${cvu.breakEvenUnits}</strong> (aprox. ${(cvu.breakEvenUnits / 26).toFixed(1)} pzs/día) trabajas para pagar gastos. <strong>Desde la pieza ${cvu.breakEvenUnits + 1} en adelante</strong>, los ${formatCurrency(cvu.mcUnit)} de cada prenda son ganancia pura para ti.`,
+          },
+          cvu.safetyMarginExactUnits >= 0
+            ? {
+                icon: '🛡️',
+                badge: '3. Margen de Seguridad',
+                tone: 'emerald',
+                title: `Tienes un colchón de ${Math.max(0, cvu.safetyMarginUnits)} piezas (${cvu.safetyMarginPct.toFixed(1)}%)`,
+                body: `Tus ventas podrían bajar hasta <strong>${Math.max(0, cvu.safetyMarginUnits)} prendas</strong> (o ${formatCurrency(Math.max(0, cvu.safetyMarginSales))}) sin que entres en pérdidas. ${
+                  cvu.safetyMarginPct < 15
+                    ? 'El colchón aún es delgado: cuida mucho tus ventas semanales.'
+                    : cvu.safetyMarginPct < 35
+                    ? 'Es un colchón saludable frente a semanas tranquilas.'
+                    : '¡Excelente respaldo! Tu operación está muy protegida.'
+                }`,
+              }
+            : {
+                icon: '🚧',
+                badge: '3. Margen de Seguridad',
+                tone: 'rose',
+                title: `Sin colchón: te faltan ${Math.abs(cvu.safetyMarginUnits)} piezas`,
+                body: `Hoy estás <strong>${Math.abs(cvu.safetyMarginUnits)} prendas por debajo</strong> de tu equilibrio (${formatCurrency(Math.abs(cvu.safetyMarginSales))} faltantes en ventas). Tu meta inmediata es llegar a ${cvu.breakEvenUnits} piezas.`,
+              },
+          {
+            icon: '🎯',
+            badge: '4. Tu Meta de Utilidad',
+            tone: 'indigo',
+            title: `Para ganar ${formatCurrency(cvu.targetProfit)} libres: vende ${cvu.goalUnits} piezas`,
+            body: `Eso equivale a <strong>${cvu.goalDailyUnits.toFixed(1)} prendas por día</strong> (${formatCurrency(cvu.goalSales)} en ventas). ${
+              cvu.unitsLeftForGoal === 0
+                ? '¡Felicidades, ya superaste esta meta!'
+                : `Te faltan <strong>${cvu.unitsLeftForGoal} piezas</strong>.`
+            }${
+              cvu.gao !== null
+                ? ` Tu apalancamiento operativo es <strong>${cvu.gao.toFixed(2)}x</strong>: subir 10% las ventas hace crecer tu ganancia un <strong>${(cvu.gao * 10).toFixed(0)}%</strong>.`
+                : ''
+            }`,
+          },
+        ];
+
+        return { statusLabel, statusClass, bannerClass, bannerHtml, cards };
+      }
+
+      /**
+       * Renderiza toda la Vista 4 (Modelo CVU).
+       */
+      function renderCvuView() {
+        if (state.cvu.useRealData) {
+          const real = getRealCvuInputs();
+          state.cvu = { ...state.cvu, ...real, useRealData: true };
+        }
+
+        const cvu = calcCvuModel(state.cvu);
+
+        const modeBadge = document.getElementById('cvu-mode-badge');
+        if (state.cvu.useRealData) {
+          modeBadge.textContent = 'Sincronizado con tu tienda';
+          modeBadge.className = 'px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
+        } else {
+          modeBadge.textContent = 'Simulación personalizada';
+          modeBadge.className = 'px-3 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300';
+        }
+
+        const inputMap = {
+          'cvu-price': cvu.price,
+          'cvu-var-cost': cvu.variableCost,
+          'cvu-fixed-costs': cvu.fixedCosts,
+          'cvu-volume': cvu.currentVolume,
+          'cvu-target-profit': cvu.targetProfit,
+          'cvu-tax-rate': cvu.taxRate,
+        };
+        Object.entries(inputMap).forEach(([id, val]) => {
+          const el = document.getElementById(id);
+          if (el && document.activeElement !== el) el.value = val;
+        });
+
+        // Estado de resultados
+        document.getElementById('cvu-er-q').textContent = cvu.currentVolume;
+        document.getElementById('cvu-er-p').textContent = formatCurrency(cvu.price);
+        document.getElementById('cvu-er-sales').textContent = formatCurrency(cvu.totalSales);
+        document.getElementById('cvu-er-vc').textContent = `-${formatCurrency(cvu.totalVariableCosts)}`;
+        document.getElementById('cvu-er-mc').textContent = formatCurrency(cvu.totalContributionMargin);
+        document.getElementById('cvu-er-fc').textContent = `-${formatCurrency(cvu.fixedCosts)}`;
+
+        const erProfit = document.getElementById('cvu-er-profit');
+        erProfit.textContent = `${cvu.operatingProfit >= 0 ? '+' : ''}${formatCurrency(cvu.operatingProfit)}`;
+        erProfit.className = `tabular-nums ${cvu.operatingProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+
+        const afterTaxRow = document.getElementById('cvu-er-aftertax-row');
+        if (cvu.taxRate > 0) {
+          afterTaxRow.classList.remove('hidden');
+          document.getElementById('cvu-er-aftertax').textContent = `${cvu.netProfitAfterTax >= 0 ? '+' : ''}${formatCurrency(cvu.netProfitAfterTax)}`;
+        } else {
+          afterTaxRow.classList.add('hidden');
+        }
+
+        // KPIs CVU
+        const mcuEl = document.getElementById('cvu-kpi-mcu');
+        mcuEl.textContent = formatCurrency(cvu.mcUnit);
+        mcuEl.className = `text-xl font-extrabold mt-1 tabular-nums ${cvu.mcUnit > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-rose-700'}`;
+        document.getElementById('cvu-kpi-rmc').textContent = `${cvu.mcPct.toFixed(1)}% de la venta`;
+
+        document.getElementById('cvu-kpi-peu').textContent = cvu.isViable ? `${cvu.breakEvenUnits} pzs` : 'No viable';
+        document.getElementById('cvu-kpi-pes').textContent = cvu.isViable ? `Ventas: ${formatCurrency(cvu.breakEvenSales)}` : 'Sube precio';
+
+        const msuEl = document.getElementById('cvu-kpi-msu');
+        if (cvu.isViable) {
+          msuEl.textContent = `${cvu.safetyMarginUnits >= 0 ? '+' : ''}${cvu.safetyMarginUnits} pzs`;
+          msuEl.className = `text-xl font-extrabold mt-1 tabular-nums ${cvu.safetyMarginUnits >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+          document.getElementById('cvu-kpi-mspct').textContent =
+            cvu.safetyMarginExactUnits >= 0 ? `${cvu.safetyMarginPct.toFixed(1)}% de colchón` : 'Debajo del equilibrio';
+        } else {
+          msuEl.textContent = 'N/A';
+          msuEl.className = 'text-xl font-extrabold mt-1 text-rose-600';
+          document.getElementById('cvu-kpi-mspct').textContent = 'Margen negativo';
+        }
+
+        document.getElementById('cvu-kpi-goal-u').textContent = cvu.isViable ? `${cvu.goalUnits} pzs` : 'No viable';
+        document.getElementById('cvu-kpi-goal-s').textContent = cvu.isViable ? `Ventas: ${formatCurrency(cvu.goalSales)}` : 'Ajusta margen';
+
+        renderCvuChart(cvu);
+
+        // Interpretaciones
+        const interp = buildCvuInterpretations(cvu);
+        const pill = document.getElementById('cvu-status-pill');
+        pill.textContent = interp.statusLabel;
+        pill.className = `px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider ${interp.statusClass}`;
+
+        const banner = document.getElementById('cvu-verdict-banner');
+        banner.className = `p-5 rounded-2xl border text-sm sm:text-base leading-relaxed ${interp.bannerClass}`;
+        banner.innerHTML = interp.bannerHtml;
+
+        const toneMap = {
+          rose: 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-900/60',
+          amber: 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-900/60',
+          emerald: 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200/80 dark:border-emerald-900/60',
+          indigo: 'bg-indigo-50/70 dark:bg-indigo-950/30 border-indigo-200/80 dark:border-indigo-900/60',
+        };
+
+        document.getElementById('cvu-interpretations-grid').innerHTML = interp.cards
+          .map(
+            (c) => `
+            <div class="p-4 sm:p-5 rounded-2xl border ${toneMap[c.tone] || toneMap.rose} space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">${c.icon}</span>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-stone-500 dark:text-stone-400">${escapeHTML(c.badge)}</span>
+              </div>
+              <h4 class="text-sm sm:text-base font-extrabold">${escapeHTML(c.title)}</h4>
+              <p class="text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed">${c.body}</p>
+            </div>
+          `
+          )
+          .join('');
+
+        // Escenarios de sensibilidad interactivos
+        const scenarios = [
+          {
+            key: 'price',
+            label: 'Subir precio +10%',
+            desc: `Precio pasa a ${formatCurrency(cvu.price * 1.1)}`,
+            next: { ...cvu, price: Math.round(cvu.price * 1.1 * 100) / 100 },
+          },
+          {
+            key: 'varCost',
+            label: 'Bajar costo -10%',
+            desc: `Costo/pza baja a ${formatCurrency(cvu.variableCost * 0.9)}`,
+            next: { ...cvu, variableCost: Math.round(cvu.variableCost * 0.9 * 100) / 100 },
+          },
+          {
+            key: 'fixed',
+            label: 'Bajar gastos fijos -10%',
+            desc: `Gastos bajan a ${formatCurrency(cvu.fixedCosts * 0.9)}`,
+            next: { ...cvu, fixedCosts: Math.round(cvu.fixedCosts * 0.9 * 100) / 100 },
+          },
+          {
+            key: 'volume',
+            label: 'Vender +15% piezas',
+            desc: `Volumen sube a ${Math.ceil(cvu.currentVolume * 1.15)} pzs`,
+            next: { ...cvu, currentVolume: Math.ceil(cvu.currentVolume * 1.15) },
+          },
+        ].map((sc) => ({ ...sc, res: calcCvuModel(sc.next) }));
+
+        const bestDelta = Math.max(...scenarios.map((sc) => sc.res.operatingProfit - cvu.operatingProfit));
+
+        document.getElementById('cvu-sensitivity-grid').innerHTML = scenarios
+          .map((sc) => {
+            const delta = sc.res.operatingProfit - cvu.operatingProfit;
+            const isBest = delta > 0 && delta === bestDelta;
+            return `
+              <div class="p-4 rounded-2xl border flex flex-col justify-between gap-3 ${
+                isBest
+                  ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700 ring-1 ring-emerald-400/40'
+                  : 'bg-stone-50 dark:bg-stone-800/60 border-stone-200/70 dark:border-stone-700/70'
+              }">
+                <div>
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-xs font-extrabold">${escapeHTML(sc.label)}</span>
+                    ${isBest ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">Top</span>' : ''}
+                  </div>
+                  <p class="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">${escapeHTML(sc.desc)}</p>
+                </div>
+                <div class="pt-2 border-t border-stone-200/70 dark:border-stone-700/70 text-xs space-y-1">
+                  <div class="flex justify-between">
+                    <span class="text-stone-500">Mejora en utilidad:</span>
+                    <span class="font-extrabold ${delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'} tabular-nums">${delta >= 0 ? '+' : ''}${formatCurrency(delta)}</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-stone-500">Nuevo equilibrio:</span>
+                    <span class="font-bold text-rose-600 dark:text-rose-400 tabular-nums">${sc.res.isViable ? `${sc.res.breakEvenUnits} pzs` : 'No viable'}</span>
+                  </div>
+                </div>
+                <button data-action="apply-cvu-scenario" data-key="${sc.key}" class="w-full py-2 rounded-xl bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 border border-stone-200 dark:border-stone-700 text-[11px] font-bold transition cursor-pointer">
+                  Probar este escenario
+                </button>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      /**
+       * Renderiza la Vista 5: Consejos Automáticos y Buzón de Ideas.
+       */
+      function renderSuggestionsView() {
+        const s = calcMonthlySummary();
+        const autoTips = [];
+
+        if (s.piecesRemainingToBreakEven > 0) {
+          autoTips.push({
+            icon: '🎯',
+            tone: 'amber',
+            title: `Enfócate en vender ${s.piecesRemainingToBreakEven} piezas más`,
+            body: `Con eso cubres el 100% de tus gastos fijos (${formatCurrency(s.totalExpenses)}). Promociona primero tus prendas de mayor margen para llegar más rápido.`,
+          });
+        } else if (s.totalPiecesSold > 0) {
+          autoTips.push({
+            icon: '🚀',
+            tone: 'emerald',
+            title: '¡Mes en verde! Aprovecha para apartar reinversión',
+            body: `Ya superaste tus gastos con ${formatCurrency(s.netMonthlyProfit)} libres. Considera apartar un 30% (${formatCurrency(s.netMonthlyProfit * 0.3)}) para tu siguiente lote estrella.`,
+          });
+        }
+
+        const starLot = [...s.enrichedLots].sort((a, b) => b.roiPerPiece - a.roiPerPiece)[0];
+        if (starLot) {
+          autoTips.push({
+            icon: '⭐',
+            tone: 'emerald',
+            title: `Resurtir prioridad: ${starLot.name}`,
+            body: `Es tu lote con mejor ROI (${starLot.roiPerPiece.toFixed(0)}%) y te deja ${formatCurrency(starLot.profitPerPiece)} por prenda. ${starLot.remainingPieces <= 6 ? '¡Ya te quedan pocas piezas!' : `Aún tienes ${starLot.remainingPieces} piezas para impulsar.`}`,
+          });
+        }
+
+        const lowLot = s.enrichedLots.find((l) => l.roiPerPiece < 50);
+        if (lowLot) {
+          const betterPrice = Math.ceil((lowLot.unitCost * 1.75) / 5) * 5;
+          autoTips.push({
+            icon: '⚠️',
+            tone: 'rose',
+            title: `Revisa el precio de ${lowLot.name}`,
+            body: `Su ROI actual es de ${lowLot.roiPerPiece.toFixed(0)}% (${formatCurrency(lowLot.profitPerPiece)}/pza). Subirlo cerca de ${formatCurrency(betterPrice)} o armar paquetes 2x mejoraría mucho tu ganancia.`,
+          });
+        }
+
+        const slowLot = s.enrichedLots.find((l) => l.soldPct < 40 && l.remainingPieces > 8);
+        if (slowLot) {
+          autoTips.push({
+            icon: '📸',
+            tone: 'indigo',
+            title: `Dale visibilidad a ${slowLot.name}`,
+            body: `Solo se ha movido el ${slowLot.soldPct.toFixed(0)}% de este lote (${slowLot.remainingPieces} pzs disponibles). Sube fotos nuevas con luz natural o un video corto mostrándolo puesto.`,
+          });
+        }
+
+        const toneStyles = {
+          emerald: 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/60',
+          amber: 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/60',
+          rose: 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900/60',
+          indigo: 'bg-indigo-50/70 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-900/60',
+        };
+
+        document.getElementById('auto-suggestions-grid').innerHTML = autoTips
+          .map(
+            (t) => `
+            <div class="p-4 rounded-2xl border ${toneStyles[t.tone] || toneStyles.indigo} flex gap-3">
+              <div class="text-2xl shrink-0">${t.icon}</div>
+              <div class="space-y-1">
+                <h4 class="text-sm font-extrabold">${escapeHTML(t.title)}</h4>
+                <p class="text-xs sm:text-sm text-stone-600 dark:text-stone-300 leading-relaxed">${escapeHTML(t.body)}</p>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+
+        // Lista de ideas del usuario
+        const sortedIdeas = [...state.suggestions].sort((a, b) => Number(a.done) - Number(b.done) || b.votes - a.votes);
+        document.getElementById('ideas-count-label').textContent = `${sortedIdeas.length} ideas`;
+
+        const listEl = document.getElementById('user-suggestions-list');
+        if (sortedIdeas.length === 0) {
+          listEl.innerHTML = `<p class="text-xs text-stone-400 text-center py-6">Aún no has guardado ideas. ¡Anota la primera a la izquierda!</p>`;
+        } else {
+          listEl.innerHTML = sortedIdeas
+            .map(
+              (item) => `
+              <div class="p-4 rounded-2xl border ${
+                item.done
+                  ? 'bg-stone-50/60 dark:bg-stone-800/30 border-stone-200/60 dark:border-stone-800 opacity-75'
+                  : 'bg-stone-50 dark:bg-stone-800/60 border-stone-200/70 dark:border-stone-700/70'
+              } flex items-start justify-between gap-3">
+                <div class="space-y-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300">${escapeHTML(item.category)}</span>
+                    ${item.done ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700">Aplicada ✓</span>' : ''}
+                  </div>
+                  <p class="text-sm font-bold ${item.done ? 'line-through text-stone-400' : ''}">${escapeHTML(item.title)}</p>
+                  ${item.notes ? `<p class="text-xs text-stone-500 dark:text-stone-400">${escapeHTML(item.notes)}</p>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button data-action="vote-idea" data-id="${item.id}" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-xs font-bold hover:border-rose-400 transition cursor-pointer">
+                    ❤️ ${item.votes}
+                  </button>
+                  <button data-action="toggle-idea" data-id="${item.id}" title="Marcar como aplicada" class="w-8 h-8 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 text-xs font-bold hover:bg-emerald-50 transition cursor-pointer">
+                    ${item.done ? '↩' : '✓'}
+                  </button>
+                  <button data-action="delete-idea" data-id="${item.id}" title="Eliminar" class="w-8 h-8 rounded-xl text-stone-400 hover:text-rose-600 transition cursor-pointer">✕</button>
+                </div>
+              </div>
+            `
+            )
+            .join('');
+        }
+      }
+
+      /**
+       * Actualiza la vista previa en vivo dentro del modal de lote.
+       */
+      function updateLotModalPreview() {
+        const pieces = Math.max(1, Number(document.getElementById('lot-total-pieces').value || 1));
+        const cost = Math.max(0, Number(document.getElementById('lot-cost').value || 0));
+        const extra = Math.max(0, Number(document.getElementById('lot-extra').value || 0));
+        const price = Math.max(0, Number(document.getElementById('lot-sale-price').value || 0));
+        const unitCost = (cost + extra) / pieces;
+        const unitProfit = price - unitCost;
+        const roi = unitCost > 0 ? (unitProfit / unitCost) * 100 : 0;
+
+        document.getElementById('prev-unit-cost').textContent = formatCurrency(unitCost);
+        document.getElementById('prev-unit-profit').textContent = formatCurrency(unitProfit);
+        document.getElementById('prev-unit-roi').textContent = `${roi.toFixed(0)}%`;
+      }
+
+      /**
+       * Abre el modal para crear o editar un lote.
+       */
+      function openLotModal(lotId = null) {
+        const modal = document.getElementById('lot-modal');
+        const title = document.getElementById('lot-modal-title');
+        if (lotId) {
+          const lot = state.lots.find((l) => l.id === lotId);
+          if (!lot) return;
+          title.textContent = 'Editar Lote de Ropa';
+          document.getElementById('lot-id').value = lot.id;
+          document.getElementById('lot-name').value = lot.name;
+          document.getElementById('lot-emoji').value = lot.emoji || '👗';
+          document.getElementById('lot-total-pieces').value = lot.totalPieces;
+          document.getElementById('lot-sold-pieces').value = lot.soldPieces;
+          document.getElementById('lot-cost').value = lot.lotCost;
+          document.getElementById('lot-extra').value = lot.extraCosts;
+          document.getElementById('lot-sale-price').value = lot.salePrice;
+        } else {
+          title.textContent = 'Registrar Nuevo Lote';
+          document.getElementById('lot-id').value = '';
+          document.getElementById('lot-name').value = '';
+          document.getElementById('lot-emoji').value = '👗';
+          document.getElementById('lot-total-pieces').value = 20;
+          document.getElementById('lot-sold-pieces').value = 0;
+          document.getElementById('lot-cost').value = 2800;
+          document.getElementById('lot-extra').value = 200;
+          document.getElementById('lot-sale-price').value = 290;
+        }
+        updateLotModalPreview();
+        modal.classList.remove('hidden');
+      }
+
+      /**
+       * Copia texto de forma compatible con iframes usando document.execCommand('copy').
+       */
+      function copyTextSafe(text, successMsg) {
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+          showToast(successMsg, 'success');
+        } catch (err) {
+          console.error('Error al copiar:', err);
+          showToast('No se pudo copiar al portapapeles', 'error');
+        }
+      }
+
+      /**
+       * Renderiza toda la aplicación sincronizada.
+       */
+      function renderAll() {
+        applyTheme();
+        updateNavigationUI();
+        renderDashboard();
+        renderLotsList();
+        renderFinancesAndSimulator();
+        renderCvuView();
+        renderSuggestionsView();
+      }
+
+      /**
+       * Inicializa todos los listeners de eventos.
+       */
+      function bindEvents() {
+        // Navegación principal (desktop + móvil)
+        document.querySelectorAll('.nav-btn, .nav-btn-mobile').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeTab = btn.dataset.tab;
+            saveState();
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+
+        // Enlaces internos rápidos
+        document.querySelectorAll('.goto-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeTab = btn.dataset.goto;
+            saveState();
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        });
+
+        document.getElementById('btn-hero-new-lot').addEventListener('click', () => openLotModal());
+        document.getElementById('btn-open-lot-modal').addEventListener('click', () => openLotModal());
+        document.getElementById('btn-hero-go-cvu').addEventListener('click', () => {
+          state.activeTab = 'cvu';
+          saveState();
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // Moneda y tema
+        document.getElementById('currency-select').addEventListener('change', (e) => {
+          state.currency = e.target.value;
+          saveState();
+          renderAll();
+          showToast(`Moneda cambiada a ${state.currency}`, 'info');
+        });
+
+        document.getElementById('btn-theme').addEventListener('click', () => {
+          state.theme = state.theme === 'dark' ? 'light' : 'dark';
+          saveState();
+          applyTheme();
+        });
+
+        // Copiar resumen mensual completo
+        document.getElementById('btn-copy-summary').addEventListener('click', () => {
+          const s = calcMonthlySummary();
+          const cvu = calcCvuModel(state.cvu.useRealData ? getRealCvuInputs() : state.cvu);
+          const lines = [
+            '=== RESUMEN MENSUAL — MODACONTROL ===',
+            `Estado: ${s.netMonthlyProfit >= 0 ? 'GANANDO' : 'AÚN CUBRIENDO GASTOS'}`,
+            `Piezas vendidas: ${s.totalPiecesSold} pzs | Equilibrio: ${s.breakEvenPieces} pzs`,
+            `Ganancia por prendas: ${formatCurrency(s.totalGrossProfit)}`,
+            `Gastos fijos del mes: ${formatCurrency(s.totalExpenses)}`,
+            `Ganancia libre del mes: ${formatCurrency(s.netMonthlyProfit)}`,
+            `ROI promedio por pieza: ${s.avgRoiPerPiece.toFixed(1)}%`,
+            '',
+            '--- MODELO CVU ---',
+            `Margen de contribución / pieza: ${formatCurrency(cvu.mcUnit)} (${cvu.mcPct.toFixed(1)}%)`,
+            `Punto de equilibrio CVU: ${cvu.isViable ? `${cvu.breakEvenUnits} pzs (${formatCurrency(cvu.breakEvenSales)})` : 'No viable'}`,
+            `Margen de seguridad: ${cvu.isViable ? `${cvu.safetyMarginUnits} pzs (${cvu.safetyMarginPct.toFixed(1)}%)` : 'N/A'}`,
+          ];
+          copyTextSafe(lines.join('\n'), 'Resumen mensual copiado');
+        });
+
+        // Meta de ganancia en el Dashboard
+        document.getElementById('dash-goal-input').addEventListener('input', (e) => {
+          state.targetMonthlyProfit = Math.max(0, Number(e.target.value || 0));
+          saveState();
+          renderDashboard();
+          if (state.cvu.useRealData) renderCvuView();
+        });
+
+        // Filtros y búsqueda de lotes
+        document.getElementById('lot-search').addEventListener('input', (e) => {
+          state.lotSearch = e.target.value;
+          renderLotsList();
+        });
+        document.querySelectorAll('.lot-filter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.lotFilter = btn.dataset.filter;
+            renderLotsList();
+          });
+        });
+
+        // Modal de lote
+        document.getElementById('btn-close-lot-modal').addEventListener('click', () => {
+          document.getElementById('lot-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-cancel-lot-modal').addEventListener('click', () => {
+          document.getElementById('lot-modal').classList.add('hidden');
+        });
+        document.querySelectorAll('.lot-live-input').forEach((inp) => {
+          inp.addEventListener('input', updateLotModalPreview);
+        });
+
+        document.getElementById('lot-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('lot-id').value;
+          const totalPieces = Math.max(1, Math.round(Number(document.getElementById('lot-total-pieces').value || 1)));
+          const soldPieces = Math.min(totalPieces, Math.max(0, Math.round(Number(document.getElementById('lot-sold-pieces').value || 0))));
+          const payload = {
+            id: id || `lot-${Date.now()}`,
+            name: document.getElementById('lot-name').value.trim() || 'Lote sin nombre',
+            emoji: document.getElementById('lot-emoji').value || '👗',
+            totalPieces,
+            soldPieces,
+            lotCost: Math.max(0, Number(document.getElementById('lot-cost').value || 0)),
+            extraCosts: Math.max(0, Number(document.getElementById('lot-extra').value || 0)),
+            salePrice: Math.max(0, Number(document.getElementById('lot-sale-price').value || 0)),
+          };
+
+          if (id) {
+            state.lots = state.lots.map((l) => (l.id === id ? payload : l));
+            showToast('Lote actualizado correctamente', 'success');
+          } else {
+            state.lots.unshift(payload);
+            showToast('¡Nuevo lote agregado!', 'success');
+          }
+
+          document.getElementById('lot-modal').classList.add('hidden');
+          saveState();
+          renderAll();
+        });
+
+        // Confirmación personalizada
+        document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+          document.getElementById('confirm-modal').classList.add('hidden');
+          confirmCallback = null;
+        });
+        document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+          document.getElementById('confirm-modal').classList.add('hidden');
+          if (typeof confirmCallback === 'function') confirmCallback();
+          confirmCallback = null;
+        });
+
+        // Gastos del mes
+        document.getElementById('expense-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('exp-name').value.trim();
+          const amount = Math.max(0, Number(document.getElementById('exp-amount').value || 0));
+          if (!name || amount <= 0) return;
+          state.monthlyExpenses.unshift({ id: `exp-${Date.now()}`, name, amount });
+          document.getElementById('exp-name').value = '';
+          document.getElementById('exp-amount').value = '';
+          saveState();
+          renderAll();
+          showToast('Gasto mensual agregado', 'success');
+        });
+
+        // Simulador de lote
+        document.querySelectorAll('.sim-input').forEach((inp) => {
+          inp.addEventListener('input', renderFinancesAndSimulator);
+        });
+        document.getElementById('btn-sim-reset').addEventListener('click', () => {
+          document.getElementById('sim-name').value = 'Sudaderas Básicas Unisex';
+          document.getElementById('sim-pieces').value = 20;
+          document.getElementById('sim-lot-cost').value = 3800;
+          document.getElementById('sim-extra').value = 200;
+          document.getElementById('sim-price').value = 390;
+          renderFinancesAndSimulator();
+        });
+        document.getElementById('btn-sim-save-lot').addEventListener('click', () => {
+          const name = document.getElementById('sim-name').value.trim() || 'Lote Simulado';
+          const totalPieces = Math.max(1, Math.round(Number(document.getElementById('sim-pieces').value || 1)));
+          const lotCost = Math.max(0, Number(document.getElementById('sim-lot-cost').value || 0));
+          const extraCosts = Math.max(0, Number(document.getElementById('sim-extra').value || 0));
+          const salePrice = Math.max(0, Number(document.getElementById('sim-price').value || 0));
+          state.lots.unshift({
+            id: `lot-${Date.now()}`,
+            name,
+            emoji: '🧥',
+            totalPieces,
+            soldPieces: 0,
+            lotCost,
+            extraCosts,
+            salePrice,
+          });
+          state.activeTab = 'lots';
+          saveState();
+          renderAll();
+          showToast(`"${name}" guardado en Mis Lotes`, 'success');
+        });
+
+        // Modelo CVU
+        document.querySelectorAll('.cvu-input').forEach((input) => {
+          input.addEventListener('input', () => {
+            state.cvu = {
+              useRealData: false,
+              price: Math.max(0, Number(document.getElementById('cvu-price').value || 0)),
+              variableCost: Math.max(0, Number(document.getElementById('cvu-var-cost').value || 0)),
+              fixedCosts: Math.max(0, Number(document.getElementById('cvu-fixed-costs').value || 0)),
+              currentVolume: Math.max(0, Number(document.getElementById('cvu-volume').value || 0)),
+              targetProfit: Math.max(0, Number(document.getElementById('cvu-target-profit').value || 0)),
+              taxRate: Math.min(60, Math.max(0, Number(document.getElementById('cvu-tax-rate').value || 0))),
+            };
+            saveState();
+            renderCvuView();
+          });
+        });
+
+        document.getElementById('btn-cvu-sync').addEventListener('click', () => {
+          state.cvu = { ...state.cvu, ...getRealCvuInputs(), useRealData: true };
+          saveState();
+          renderCvuView();
+          showToast('Datos reales cargados en el Modelo CVU', 'success');
+        });
+
+        document.getElementById('btn-cvu-copy').addEventListener('click', () => {
+          const cvu = calcCvuModel(state.cvu);
+          const lines = [
+            '=== ANÁLISIS COSTO-VOLUMEN-UTILIDAD (CVU) ===',
+            `Precio / pieza (P): ${formatCurrency(cvu.price)}`,
+            `Costo variable / pieza (CVu): ${formatCurrency(cvu.variableCost)}`,
+            `Gastos fijos del mes (CF): ${formatCurrency(cvu.fixedCosts)}`,
+            `Volumen mensual (Q): ${cvu.currentVolume} piezas`,
+            '',
+            `Margen de contribución / pieza: ${formatCurrency(cvu.mcUnit)} (${cvu.mcPct.toFixed(1)}%)`,
+            `Punto de equilibrio: ${cvu.isViable ? `${cvu.breakEvenUnits} pzs (${formatCurrency(cvu.breakEvenSales)})` : 'No viable'}`,
+            `Utilidad operativa actual: ${formatCurrency(cvu.operatingProfit)}`,
+            `Margen de seguridad: ${cvu.isViable ? `${cvu.safetyMarginUnits} pzs (${cvu.safetyMarginPct.toFixed(1)}%)` : 'N/A'}`,
+            `Meta para ganar ${formatCurrency(cvu.targetProfit)}: ${cvu.isViable ? `${cvu.goalUnits} pzs (${formatCurrency(cvu.goalSales)})` : 'No viable'}`,
+          ];
+          copyTextSafe(lines.join('\n'), 'Análisis CVU copiado');
+        });
+
+        // Formulario de sugerencias
+        document.getElementById('suggestion-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('sug-title').value.trim();
+          const category = document.getElementById('sug-category').value;
+          const notes = document.getElementById('sug-notes').value.trim();
+          if (!title) return;
+          state.suggestions.unshift({
+            id: `sug-${Date.now()}`,
+            title,
+            category,
+            notes,
+            votes: 1,
+            done: false,
+          });
+          document.getElementById('sug-title').value = '';
+          document.getElementById('sug-notes').value = '';
+          saveState();
+          renderAll();
+          showToast('Idea guardada correctamente', 'success');
+        });
+
+        // Delegación global de acciones en listas dinámicas
+        document.body.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const action = btn.dataset.action;
+          const id = btn.dataset.id;
+
+          if (action === 'sell-plus' || action === 'sell-minus') {
+            const delta = action === 'sell-plus' ? 1 : -1;
+            const lot = state.lots.find((l) => l.id === id);
+            if (!lot) return;
+            lot.soldPieces = Math.min(lot.totalPieces, Math.max(0, lot.soldPieces + delta));
+            saveState();
+            renderAll();
+            showToast(delta > 0 ? `+1 pieza vendida de ${lot.name}` : `Venta ajustada en ${lot.name}`, delta > 0 ? 'success' : 'info');
+          } else if (action === 'edit-lot') {
+            openLotModal(id);
+          } else if (action === 'delete-lot') {
+            const lot = state.lots.find((l) => l.id === id);
+            if (!lot) return;
+            openConfirm('¿Eliminar este lote?', `Se quitará "${lot.name}" de tu lista de lotes.`, () => {
+              state.lots = state.lots.filter((l) => l.id !== id);
+              saveState();
+              renderAll();
+              showToast('Lote eliminado', 'info');
+            });
+          } else if (action === 'delete-exp') {
+            state.monthlyExpenses = state.monthlyExpenses.filter((x) => x.id !== id);
+            saveState();
+            renderAll();
+            showToast('Gasto eliminado', 'info');
+          } else if (action === 'vote-idea') {
+            const idea = state.suggestions.find((s) => s.id === id);
+            if (!idea) return;
+            idea.votes += 1;
+            saveState();
+            renderSuggestionsView();
+          } else if (action === 'toggle-idea') {
+            const idea = state.suggestions.find((s) => s.id === id);
+            if (!idea) return;
+            idea.done = !idea.done;
+            saveState();
+            renderAll();
+          } else if (action === 'delete-idea') {
+            state.suggestions = state.suggestions.filter((s) => s.id !== id);
+            saveState();
+            renderAll();
+            showToast('Idea eliminada', 'info');
+          } else if (action === 'apply-cvu-scenario') {
+            const key = btn.dataset.key;
+            const c = calcCvuModel(state.cvu);
+            const next = { ...state.cvu, useRealData: false };
+            if (key === 'price') next.price = Math.round(c.price * 1.1 * 100) / 100;
+            if (key === 'varCost') next.variableCost = Math.round(c.variableCost * 0.9 * 100) / 100;
+            if (key === 'fixed') next.fixedCosts = Math.round(c.fixedCosts * 0.9 * 100) / 100;
+            if (key === 'volume') next.currentVolume = Math.ceil(c.currentVolume * 1.15);
+            state.cvu = next;
+            saveState();
+            renderCvuView();
+            showToast('Escenario aplicado en el Modelo CVU', 'success');
+          }
+        });
+      }
+
+      // Arranque seguro
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
