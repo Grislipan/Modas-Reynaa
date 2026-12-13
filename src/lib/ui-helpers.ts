@@ -7,12 +7,12 @@ export function getCategoryLabel(catId: CategoryId): string {
 
 export function getRoiBadgeClass(roi: number): string {
   if (roi >= 80) {
-    return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300';
+    return 'bg-[var(--success-soft)] text-[var(--success)] border border-[var(--success)]/25';
   }
   if (roi >= 45) {
-    return 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300';
+    return 'bg-[var(--warning-soft)] text-[var(--warning)] border border-[var(--warning)]/25';
   }
-  return 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300';
+  return 'bg-[var(--danger-soft)] text-[var(--danger)] border border-[var(--danger)]/25';
 }
 
 export function getSyncStatusLabel(status: SyncStatus): string {

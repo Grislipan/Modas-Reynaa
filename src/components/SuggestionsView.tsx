@@ -13,6 +13,14 @@ import {
   Target,
   X,
 } from 'lucide-react';
+import {
+  BTN_DANGER_SM,
+  BTN_PRIMARY,
+  BTN_SECONDARY_SM,
+  FIELD_INPUT,
+  FIELD_SELECT,
+  FIELD_TEXTAREA,
+} from './ui/Primitives';
 import type { IdeaFormInput } from '@/hooks/useModasReyna';
 import type { AutoSuggestion, SuggestionItem } from '@/types/modas-reyna';
 
@@ -28,17 +36,17 @@ interface SuggestionsViewProps {
 function renderTipIcon(iconKey: AutoSuggestion['iconKey']) {
   switch (iconKey) {
     case 'target':
-      return <Target className="w-5 h-5" aria-hidden="true" />;
+      return <Target className="w-4 h-4 text-[var(--accent)] shrink-0" aria-hidden="true" />;
     case 'rocket':
-      return <Rocket className="w-5 h-5" aria-hidden="true" />;
+      return <Rocket className="w-4 h-4 text-[var(--accent)] shrink-0" aria-hidden="true" />;
     case 'star':
-      return <Star className="w-5 h-5" aria-hidden="true" />;
+      return <Star className="w-4 h-4 text-[var(--accent)] shrink-0" aria-hidden="true" />;
     case 'alert':
-      return <AlertTriangle className="w-5 h-5" aria-hidden="true" />;
+      return <AlertTriangle className="w-4 h-4 text-[var(--warning)] shrink-0" aria-hidden="true" />;
     case 'camera':
-      return <Camera className="w-5 h-5" aria-hidden="true" />;
+      return <Camera className="w-4 h-4 text-[var(--accent)] shrink-0" aria-hidden="true" />;
     default:
-      return <Lightbulb className="w-5 h-5" aria-hidden="true" />;
+      return <Lightbulb className="w-4 h-4 text-[var(--accent)] shrink-0" aria-hidden="true" />;
   }
 }
 
@@ -71,43 +79,46 @@ export function SuggestionsView({
   return (
     <section className="space-y-6">
       <div>
-        <h2 className="text-2xl font-extrabold tracking-tight">
+        <h2 className="reyna-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
           Consejos e Ideas para Vender Más
         </h2>
-        <p className="text-sm mr-text-secondary">
+        <p className="text-sm text-[var(--text-muted)] max-w-prose leading-relaxed mt-1">
           Diagnóstico automático de tu tienda y espacio para guardar tus estrategias.
         </p>
       </div>
 
-      <div className="p-6 rounded-3xl mr-card space-y-4">
+      <div className="p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-4">
         <div>
-          <h3 className="text-base font-extrabold">Diagnóstico inteligente de tu boutique</h3>
-          <p className="text-xs mr-text-secondary">
+          <h3 className="text-base font-medium">Diagnóstico automático de tu boutique</h3>
+          <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
             Se actualiza solo cuando registras ventas, cambias precios o sumas gastos.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {autoSuggestions.map((tip) => (
-            <div key={tip.title} className="p-4 rounded-2xl mr-subtle flex gap-3">
-              <div className="w-10 h-10 rounded-xl mr-badge-brand flex items-center justify-center shrink-0">
+            <div
+              key={tip.title}
+              className="p-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] space-y-1.5"
+            >
+              <div className="flex items-center gap-2">
                 {renderTipIcon(tip.iconKey)}
+                <h4 className="text-sm font-semibold">{tip.title}</h4>
               </div>
-              <div className="space-y-1">
-                <h4 className="text-sm font-extrabold">{tip.title}</h4>
-                <p className="text-xs sm:text-sm mr-text-secondary leading-relaxed">{tip.body}</p>
-              </div>
+              <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-prose leading-relaxed">
+                {tip.body}
+              </p>
             </div>
           ))}
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-5 p-6 rounded-3xl mr-card space-y-4">
-          <h3 className="text-base font-extrabold">Anotar nueva idea o mejora</h3>
+        <div className="lg:col-span-5 p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-4">
+          <h3 className="text-base font-medium">Anotar nueva idea o mejora</h3>
           <form onSubmit={handleSubmit} className="space-y-3">
             <div>
-              <label htmlFor="sug-title" className="block text-xs font-bold mr-text-secondary mb-1">
+              <label htmlFor="sug-title" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                 Idea concreta
               </label>
               <input
@@ -115,20 +126,22 @@ export function SuggestionsView({
                 type="text"
                 required
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                aria-label="Idea concreta"
                 placeholder="Ej. Armar combos de 2 playeras con descuento"
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm"
+                className={`${FIELD_INPUT} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                onChange={(e) => setTitle(e.target.value)}
               />
             </div>
             <div>
-              <label htmlFor="sug-cat" className="block text-xs font-bold mr-text-secondary mb-1">
+              <label htmlFor="sug-cat" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                 Categoría
               </label>
               <select
                 id="sug-cat"
                 value={category}
+                aria-label="Categoría de la idea"
+                className={`${FIELD_SELECT} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-semibold"
               >
                 <option value="Ventas y Promos">Ventas y Promos</option>
                 <option value="Proveedores y Costos">Proveedores y Costos</option>
@@ -137,82 +150,89 @@ export function SuggestionsView({
               </select>
             </div>
             <div>
-              <label htmlFor="sug-notes" className="block text-xs font-bold mr-text-secondary mb-1">
+              <label htmlFor="sug-notes" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                 Detalles (opcional)
               </label>
               <textarea
                 id="sug-notes"
                 rows={3}
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                aria-label="Detalles de la idea"
                 placeholder="¿Cómo ayudaría a subir tus ganancias?"
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm"
+                className={`${FIELD_TEXTAREA} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                onChange={(e) => setNotes(e.target.value)}
               />
             </div>
-            <button
-              type="submit"
-              className="w-full py-3 min-h-[44px] rounded-2xl mr-btn-primary text-sm font-bold cursor-pointer"
-            >
+            <button type="submit" className={`${BTN_PRIMARY} w-full hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}>
               Guardar Idea
             </button>
           </form>
         </div>
 
-        <div className="lg:col-span-7 p-6 rounded-3xl mr-card space-y-4">
+        <div className="lg:col-span-7 p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-extrabold">Lista de ideas del negocio</h3>
-            <span className="text-xs font-bold mr-text-secondary">{sortedIdeas.length} ideas</span>
+            <h3 className="text-base font-medium">Lista de ideas del negocio</h3>
+            <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
+              {sortedIdeas.length} ideas
+            </span>
           </div>
 
           {sortedIdeas.length === 0 ? (
-            <p className="py-6 text-center text-xs mr-text-secondary">
-              Aún no has guardado ideas. ¡Anota la primera a la izquierda!
+            <p className="py-6 text-center text-xs text-[var(--text-muted)] max-w-prose mx-auto leading-relaxed">
+              Aún no has guardado ideas. Anota la primera en el formulario de la izquierda.
             </p>
           ) : (
-            <div className="space-y-3">
+            <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
               {sortedIdeas.map((item) => (
                 <div
                   key={item.id}
-                  className={`p-4 rounded-2xl mr-subtle flex items-start justify-between gap-3 ${
+                  className={`py-3.5 flex items-start justify-between gap-3 ${
                     item.done ? 'opacity-70' : ''
                   }`}
                 >
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold mr-badge-brand">
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--accent-soft)] text-[var(--accent-soft-text)]">
                         {item.category}
                       </span>
                       {item.done && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--success-soft)] text-[var(--success)]">
                           Aplicada
                         </span>
                       )}
                     </div>
                     <p
-                      className={`text-sm font-bold ${
-                        item.done ? 'line-through mr-text-secondary' : ''
+                      className={`text-sm font-semibold max-w-prose leading-snug ${
+                        item.done ? 'line-through text-[var(--text-muted)]' : ''
                       }`}
                     >
                       {item.title}
                     </p>
-                    {item.notes && <p className="text-xs mr-text-secondary">{item.notes}</p>}
+                    {item.notes && (
+                      <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
+                        {item.notes}
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
-                      onClick={() => onVoteIdea(item.id)}
                       aria-label={`Dar voto a idea ${item.title}`}
-                      className="px-2.5 py-1.5 min-h-[36px] rounded-xl mr-btn-secondary text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className={`${BTN_SECONDARY_SM} tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                      onClick={() => onVoteIdea(item.id)}
                     >
-                      <Heart className="w-3.5 h-3.5 text-pink-500 fill-pink-500" aria-hidden="true" />
+                      <Heart
+                        className="w-3.5 h-3.5 text-[var(--accent)] fill-[var(--accent)]"
+                        aria-hidden="true"
+                      />
                       <span>{item.votes}</span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => onToggleIdea(item.id)}
                       aria-label={item.done ? 'Reabrir idea' : 'Marcar como aplicada'}
-                      className="w-9 h-9 rounded-xl mr-btn-secondary text-xs font-bold flex items-center justify-center cursor-pointer"
+                      className={`${BTN_SECONDARY_SM} w-9 px-0 hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                      onClick={() => onToggleIdea(item.id)}
                     >
                       {item.done ? (
                         <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -222,9 +242,9 @@ export function SuggestionsView({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onDeleteIdea(item.id)}
                       aria-label={`Eliminar idea ${item.title}`}
-                      className="w-9 h-9 rounded-xl mr-text-secondary hover:text-rose-600 flex items-center justify-center cursor-pointer"
+                      className={`${BTN_DANGER_SM} w-9 px-0 hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                      onClick={() => onDeleteIdea(item.id)}
                     >
                       <X className="w-4 h-4" aria-hidden="true" />
                     </button>

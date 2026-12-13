@@ -3,6 +3,15 @@
 import { useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { DashboardView } from './DashboardView';
+import {
+  BTN_DANGER_SM,
+  BTN_PRIMARY,
+  BTN_PRIMARY_SM,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+  FIELD_INPUT,
+  FIELD_SELECT,
+} from './ui/Primitives';
 import { generateLotBarcode } from '@/lib/barcode';
 import { CATEGORIES, EXPENSE_CATEGORIES, PAYMENT_METHODS, todayIso } from '@/lib/domain';
 import type { ExpenseFormInput, LotFormInput } from '@/hooks/useModasReyna';
@@ -118,11 +127,13 @@ export function AccountingView({
   }
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-6 reyna-animate-view">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-extrabold tracking-tight">Contabilidad, Ventas y Gastos</h2>
-          <p className="text-sm mr-text-secondary">
+          <h2 className="reyna-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
+            Contabilidad, Ventas y Gastos
+          </h2>
+          <p className="text-sm text-[var(--text-muted)] max-w-prose leading-relaxed mt-1">
             Control total de entradas, salidas, métodos de pago y simulador antes de invertir.
           </p>
         </div>
@@ -130,9 +141,9 @@ export function AccountingView({
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={activeMonth}
-            onChange={(e) => onMonthChange(e.target.value)}
             aria-label="Filtrar contabilidad por mes"
-            className="px-3 py-2.5 min-h-[44px] rounded-2xl mr-btn-secondary text-xs font-bold cursor-pointer"
+            className={`${FIELD_SELECT} w-auto min-h-[44px] text-xs hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+            onChange={(e) => onMonthChange(e.target.value)}
           >
             <option value="all">Todos los meses</option>
             {accounting.availableMonths.map((m) => (
@@ -142,21 +153,13 @@ export function AccountingView({
             ))}
           </select>
 
-          <button
-            type="button"
-            onClick={() => onOpenSaleModal()}
-            className="px-4 py-2.5 min-h-[44px] rounded-2xl mr-btn-primary text-xs sm:text-sm font-bold cursor-pointer"
-          >
+          <button type="button" className={`${BTN_PRIMARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={() => onOpenSaleModal()}>
             + Registrar Venta
           </button>
 
-          <button
-            type="button"
-            onClick={onExportCsv}
-            className="px-4 py-2.5 min-h-[44px] rounded-2xl mr-btn-secondary text-xs sm:text-sm font-bold cursor-pointer inline-flex items-center gap-1.5"
-          >
-            <Download className="w-4 h-4 text-fuchsia-600 dark:text-fuchsia-400" aria-hidden="true" />
-            Excel (.csv)
+          <button type="button" className={`${BTN_SECONDARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onExportCsv}>
+            <Download className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
+            <span>Excel (.csv)</span>
           </button>
         </div>
       </div>
@@ -174,10 +177,9 @@ export function AccountingView({
           <button
             key={tab.id}
             type="button"
+            aria-pressed={subTab === tab.id}
+            className={`${subTab === tab.id ? BTN_PRIMARY_SM : BTN_SECONDARY_SM} shrink-0 min-h-[40px] px-4 hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
             onClick={() => setSubTab(tab.id)}
-            className={`px-4 py-2.5 min-h-[42px] rounded-2xl text-xs font-bold transition cursor-pointer shrink-0 ${
-              subTab === tab.id ? 'mr-btn-primary' : 'mr-btn-secondary'
-            }`}
           >
             {tab.label}
           </button>
@@ -198,58 +200,61 @@ export function AccountingView({
         />
       )}
 
-      {/* KPIs y desglose contable para Movimientos / Gastos */}
+      {/* KPIs y desglose contable para Movimientos / Gastos / Simulador */}
       {subTab !== 'resumen' && (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-5 rounded-3xl mr-card space-y-1">
-              <p className="text-xs font-semibold mr-text-secondary">Ingresos registrados</p>
-              <p className="text-2xl font-extrabold mr-tabular">{fmt(accounting.salesRevenue)}</p>
-              <p className="text-[11px] mr-text-secondary">
+            <div className="p-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-1">
+              <div className="text-xs font-medium text-[var(--text-muted)]">Ingresos registrados</div>
+              <div className="text-2xl font-semibold tabular-nums">{fmt(accounting.salesRevenue)}</div>
+              <div className="text-xs text-[var(--text-muted)] tabular-nums">
                 {accounting.salesCount} movimientos ({accounting.unitsLogged} pzs)
-              </p>
+              </div>
             </div>
-            <div className="p-5 rounded-3xl mr-card space-y-1">
-              <p className="text-xs font-semibold mr-text-secondary">Ganancia bruta ventas</p>
-              <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mr-tabular">
+            <div className="p-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-1">
+              <div className="text-xs font-medium text-[var(--text-muted)]">
+                Ganancia bruta ventas
+              </div>
+              <div className="text-2xl font-semibold text-[var(--success)] tabular-nums">
                 {fmt(accounting.salesGrossProfit)}
-              </p>
-              <p className="text-[11px] mr-text-secondary">
+              </div>
+              <div className="text-xs text-[var(--text-muted)] tabular-nums">
                 Costo mercancía: {fmt(accounting.salesCogs)}
-              </p>
+              </div>
             </div>
-            <div className="p-5 rounded-3xl mr-card space-y-1">
-              <p className="text-xs font-semibold mr-text-secondary">Gastos del periodo</p>
-              <p className="text-2xl font-extrabold text-rose-600 dark:text-rose-400 mr-tabular">
+            <div className="p-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-1">
+              <div className="text-xs font-medium text-[var(--text-muted)]">Gastos del periodo</div>
+              <div className="text-2xl font-semibold text-[var(--danger)] tabular-nums">
                 {fmt(accounting.expensesTotal)}
-              </p>
-              <p className="text-[11px] mr-text-secondary">
+              </div>
+              <div className="text-xs text-[var(--text-muted)] tabular-nums">
                 Fijos: {fmt(accounting.fixedExpenses)} · Var: {fmt(accounting.variableExpenses)}
-              </p>
+              </div>
             </div>
-            <div className="p-5 rounded-3xl mr-card space-y-1">
-              <p className="text-xs font-semibold mr-text-secondary">Flujo neto contable</p>
-              <p
-                className={`text-2xl font-extrabold mr-tabular ${
-                  accounting.netCashFlow >= 0
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-rose-600 dark:text-rose-400'
+            <div className="p-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-1">
+              <div className="text-xs font-medium text-[var(--text-muted)]">Flujo neto contable</div>
+              <div
+                className={`text-2xl font-semibold tabular-nums ${
+                  accounting.netCashFlow >= 0 ? 'text-[var(--success)]' : 'text-[var(--danger)]'
                 }`}
               >
                 {accounting.netCashFlow >= 0 ? '+' : ''}
                 {fmt(accounting.netCashFlow)}
-              </p>
-              <p className="text-[11px] mr-text-secondary">
+              </div>
+              <div className="text-xs text-[var(--text-muted)] tabular-nums">
                 Inventario al costo: {fmt(summary.inventoryValueAtCost)}
-              </p>
+              </div>
             </div>
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {PAYMENT_METHODS.map((pm) => (
-              <div key={pm} className="p-4 rounded-2xl mr-card flex items-center justify-between gap-2">
-                <span className="text-xs font-bold mr-text-secondary truncate">{pm}</span>
-                <span className="text-base font-extrabold mr-tabular">
+              <div
+                key={pm}
+                className="p-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] flex items-center justify-between gap-2"
+              >
+                <span className="text-xs font-medium text-[var(--text-muted)] truncate">{pm}</span>
+                <span className="text-base font-semibold tabular-nums">
                   {fmt(accounting.byPaymentMethod[pm] || 0)}
                 </span>
               </div>
@@ -260,54 +265,54 @@ export function AccountingView({
 
       {/* Sub-vista A: Libro de Ventas */}
       {subTab === 'movimientos' && (
-        <div className="p-6 rounded-3xl mr-card space-y-4">
+        <div className="p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-base font-extrabold">Libro diario de ventas</h3>
-              <p className="text-xs mr-text-secondary">
+              <h3 className="text-base font-medium">Libro diario de ventas</h3>
+              <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
                 Cada venta rápida (+1) o detallada aparece aquí ordenada por fecha.
               </p>
             </div>
-            <span className="px-3 py-1 rounded-full text-xs font-extrabold mr-badge-brand mr-tabular">
+            <span className="px-3 py-1 rounded-full text-xs font-semibold tabular-nums bg-[var(--accent-soft)] text-[var(--accent-soft-text)]">
               {accounting.filteredSales.length} registros
             </span>
           </div>
 
           {accounting.filteredSales.length === 0 ? (
-            <p className="py-8 text-center text-sm mr-text-secondary">
+            <p className="py-8 text-center text-sm text-[var(--text-muted)] max-w-prose mx-auto leading-relaxed">
               No hay ventas registradas para este periodo. Usa &quot;+ Registrar Venta&quot; o +1 en
               Resumen.
             </p>
           ) : (
             <>
-              {/* Tarjetas Móvil */}
-              <div className="md:hidden space-y-2.5">
+              {/* Lista Móvil */}
+              <div className="md:hidden divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-lg bg-[var(--surface-elevated)]">
                 {accounting.filteredSales.map((sale) => (
-                  <div key={sale.id} className="p-4 rounded-2xl mr-subtle space-y-2">
+                  <div key={sale.id} className="p-4 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-bold text-sm truncate">{sale.lotName}</p>
-                        <p className="text-[11px] mr-text-secondary">
+                        <div className="font-semibold text-sm truncate">{sale.lotName}</div>
+                        <div className="text-xs text-[var(--text-muted)] tabular-nums">
                           {sale.date} · {sale.quantity} pza(s) · {sale.paymentMethod}
-                        </p>
+                        </div>
                         {sale.notes && (
-                          <p className="text-[11px] mr-text-secondary truncate">{sale.notes}</p>
+                          <div className="text-xs text-[var(--text-muted)] truncate">{sale.notes}</div>
                         )}
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="text-sm font-extrabold mr-tabular">
+                        <div className="text-sm font-semibold tabular-nums">
                           {fmt(sale.quantity * sale.unitPrice)}
-                        </p>
-                        <p className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mr-tabular">
+                        </div>
+                        <div className="text-xs font-semibold text-[var(--success)] tabular-nums">
                           +{fmt(sale.quantity * (sale.unitPrice - sale.unitCost))}
-                        </p>
+                        </div>
                       </div>
                     </div>
                     <div className="flex justify-end pt-1 border-t border-[var(--border-subtle)]">
                       <button
                         type="button"
+                        className={`${BTN_DANGER_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                         onClick={() => onDeleteSale(sale.id)}
-                        className="px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
                       >
                         Anular
                       </button>
@@ -317,13 +322,13 @@ export function AccountingView({
               </div>
 
               {/* Tabla Escritorio */}
-              <div className="hidden md:block overflow-x-auto mr-scroll">
+              <div className="hidden md:block overflow-x-auto reyna-scroll">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[var(--border-subtle)] text-[11px] font-bold uppercase tracking-wider mr-text-secondary">
+                    <tr className="border-b border-[var(--border-strong)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                       <th className="pb-3 pr-3">Fecha</th>
                       <th className="pb-3 px-3">Prenda / Lote</th>
-                      <th className="pb-3 px-3 text-center">Cant.</th>
+                      <th className="pb-3 px-3 text-right">Cant.</th>
                       <th className="pb-3 px-3">Pago</th>
                       <th className="pb-3 px-3 text-right">Total</th>
                       <th className="pb-3 px-3 text-right">Ganancia</th>
@@ -332,33 +337,38 @@ export function AccountingView({
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
                     {accounting.filteredSales.map((sale) => (
-                      <tr key={sale.id} className="hover:bg-[var(--bg-subtle)]/60 transition">
-                        <td className="py-3 pr-3 text-xs font-semibold mr-text-secondary mr-tabular">
+                      <tr
+                        key={sale.id}
+                        className="hover:bg-[var(--interactive)]/50 transition-colors motion-reduce:transition-none"
+                      >
+                        <td className="py-3 pr-3 text-xs font-medium text-[var(--text-muted)] tabular-nums">
                           {sale.date}
                         </td>
                         <td className="py-3 px-3">
-                          <p className="font-bold">{sale.lotName}</p>
-                          {sale.notes && <p className="text-[11px] mr-text-secondary">{sale.notes}</p>}
+                          <div className="font-semibold">{sale.lotName}</div>
+                          {sale.notes && (
+                            <div className="text-xs text-[var(--text-muted)]">{sale.notes}</div>
+                          )}
                         </td>
-                        <td className="py-3 px-3 text-center font-extrabold mr-tabular">
+                        <td className="py-3 px-3 text-right font-semibold tabular-nums">
                           {sale.quantity}
                         </td>
                         <td className="py-3 px-3">
-                          <span className="px-2.5 py-1 rounded-full text-[11px] font-bold mr-badge-brand">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-[var(--accent-soft)] text-[var(--accent-soft-text)]">
                             {sale.paymentMethod}
                           </span>
                         </td>
-                        <td className="py-3 px-3 text-right font-bold mr-tabular">
+                        <td className="py-3 px-3 text-right font-semibold tabular-nums">
                           {fmt(sale.quantity * sale.unitPrice)}
                         </td>
-                        <td className="py-3 px-3 text-right font-extrabold text-emerald-600 dark:text-emerald-400 mr-tabular">
+                        <td className="py-3 px-3 text-right font-semibold text-[var(--success)] tabular-nums">
                           {fmt(sale.quantity * (sale.unitPrice - sale.unitCost))}
                         </td>
                         <td className="py-3 pl-3 text-right">
                           <button
                             type="button"
+                            className={`${BTN_DANGER_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                             onClick={() => onDeleteSale(sale.id)}
-                            className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
                           >
                             Anular
                           </button>
@@ -376,22 +386,22 @@ export function AccountingView({
       {/* Sub-vista B: Gastos del Mes */}
       {subTab === 'gastos' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-5 p-6 rounded-3xl mr-card space-y-4">
+          <div className="lg:col-span-5 p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-extrabold">Registrar gasto</h3>
-                <p className="text-xs mr-text-secondary">
+                <h3 className="text-base font-medium">Registrar gasto</h3>
+                <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
                   Renta, luz, envíos, publicidad, sueldos o insumos.
                 </p>
               </div>
-              <span className="px-3.5 py-1.5 rounded-2xl text-sm font-extrabold mr-badge-brand mr-tabular">
+              <span className="px-3 py-1 rounded-full text-sm font-semibold tabular-nums bg-[var(--accent-soft)] text-[var(--accent-soft-text)]">
                 {fmt(accounting.expensesTotal)}
               </span>
             </div>
 
             <form onSubmit={handleExpenseSubmit} className="space-y-3">
               <div>
-                <label htmlFor="exp-name" className="block text-xs font-bold mr-text-secondary mb-1">
+                <label htmlFor="exp-name" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                   Concepto
                 </label>
                 <input
@@ -399,22 +409,24 @@ export function AccountingView({
                   type="text"
                   required
                   value={expName}
-                  onChange={(e) => setExpName(e.target.value)}
+                  aria-label="Concepto del gasto"
                   placeholder="Ej. Renta del local"
-                  className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm"
+                  className={`${FIELD_INPUT} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                  onChange={(e) => setExpName(e.target.value)}
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="exp-cat" className="block text-xs font-bold mr-text-secondary mb-1">
+                  <label htmlFor="exp-cat" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                     Categoría
                   </label>
                   <select
                     id="exp-cat"
                     value={expCat}
+                    aria-label="Categoría del gasto"
+                    className={`${FIELD_SELECT} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                     onChange={(e) => setExpCat(e.target.value as ExpenseCategory)}
-                    className="w-full px-3 py-2.5 rounded-xl mr-input text-sm font-semibold"
                   >
                     {EXPENSE_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -424,14 +436,15 @@ export function AccountingView({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="exp-type" className="block text-xs font-bold mr-text-secondary mb-1">
+                  <label htmlFor="exp-type" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                     Tipo
                   </label>
                   <select
                     id="exp-type"
                     value={expType}
+                    aria-label="Tipo de gasto"
+                    className={`${FIELD_SELECT} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                     onChange={(e) => setExpType(e.target.value as ExpenseType)}
-                    className="w-full px-3 py-2.5 rounded-xl mr-input text-sm font-semibold"
                   >
                     <option value="Fijo">Fijo</option>
                     <option value="Variable">Variable</option>
@@ -441,7 +454,7 @@ export function AccountingView({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="exp-date" className="block text-xs font-bold mr-text-secondary mb-1">
+                  <label htmlFor="exp-date" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                     Fecha
                   </label>
                   <input
@@ -449,12 +462,13 @@ export function AccountingView({
                     type="date"
                     required
                     value={expDate}
+                    aria-label="Fecha del gasto"
+                    className={`${FIELD_INPUT} tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                     onChange={(e) => setExpDate(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl mr-input text-sm font-semibold"
                   />
                 </div>
                 <div>
-                  <label htmlFor="exp-amount" className="block text-xs font-bold mr-text-secondary mb-1">
+                  <label htmlFor="exp-amount" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                     Monto ($)
                   </label>
                   <input
@@ -464,54 +478,49 @@ export function AccountingView({
                     step={1}
                     required
                     value={expAmount}
-                    onChange={(e) => setExpAmount(e.target.value)}
+                    aria-label="Monto del gasto"
                     placeholder="0"
-                    className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-bold mr-tabular"
+                    className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                    onChange={(e) => setExpAmount(e.target.value)}
                   />
                 </div>
               </div>
 
-              <button
-                type="submit"
-                className="w-full py-3 min-h-[44px] rounded-2xl mr-btn-primary text-sm font-bold cursor-pointer"
-              >
+              <button type="submit" className={`${BTN_PRIMARY} w-full hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}>
                 Añadir Gasto
               </button>
             </form>
           </div>
 
-          <div className="lg:col-span-7 p-6 rounded-3xl mr-card space-y-4">
+          <div className="lg:col-span-7 p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold">Historial de gastos</h3>
-              <span className="text-xs font-bold mr-text-secondary">
+              <h3 className="text-base font-medium">Historial de gastos</h3>
+              <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
                 {accounting.filteredExpenses.length} gastos
               </span>
             </div>
 
             {accounting.filteredExpenses.length === 0 ? (
-              <p className="py-8 text-center text-xs mr-text-secondary">
+              <p className="py-8 text-center text-xs text-[var(--text-muted)] max-w-prose mx-auto leading-relaxed">
                 No has registrado gastos en este periodo.
               </p>
             ) : (
-              <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1 mr-scroll">
+              <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)] max-h-[420px] overflow-y-auto pr-1 reyna-scroll">
                 {accounting.filteredExpenses.map((exp) => (
-                  <div
-                    key={exp.id}
-                    className="flex items-center justify-between gap-3 p-3.5 rounded-2xl mr-subtle"
-                  >
+                  <div key={exp.id} className="flex items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-bold truncate">{exp.name}</p>
-                      <p className="text-[11px] mr-text-secondary">
+                      <div className="text-sm font-semibold truncate">{exp.name}</div>
+                      <div className="text-xs text-[var(--text-muted)] tabular-nums">
                         {exp.date} · {exp.category} · {exp.type}
-                      </p>
+                      </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-sm font-extrabold mr-tabular">{fmt(exp.amount)}</span>
+                      <span className="text-sm font-semibold tabular-nums">{fmt(exp.amount)}</span>
                       <button
                         type="button"
-                        onClick={() => onDeleteExpense(exp.id)}
                         aria-label={`Eliminar gasto ${exp.name}`}
-                        className="w-8 h-8 rounded-lg mr-text-secondary hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center justify-center transition cursor-pointer"
+                        className={`${BTN_DANGER_SM} w-9 px-0 hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                        onClick={() => onDeleteExpense(exp.id)}
                       >
                         <X className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -526,45 +535,43 @@ export function AccountingView({
 
       {/* Sub-vista C: Simulador de Compra */}
       {subTab === 'simulador' && (
-        <div className="p-6 rounded-3xl mr-card space-y-5">
+        <div className="p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-base font-extrabold">Simulador: ¿Me conviene comprar este lote?</h3>
-              <p className="text-xs mr-text-secondary">
+              <h3 className="text-base font-medium">Simulador: ¿Me conviene comprar este lote?</h3>
+              <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
                 Prueba los números antes de invertir con tu proveedor.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleResetSim}
-              className="text-xs font-bold px-3.5 py-2 rounded-xl mr-btn-secondary cursor-pointer"
-            >
+            <button type="button" className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={handleResetSim}>
               Ejemplo nuevo
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div className="sm:col-span-2">
-              <label htmlFor="sim-name" className="block text-xs font-bold mr-text-secondary mb-1">
+              <label htmlFor="sim-name" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                 Nombre de la prenda
               </label>
               <input
                 id="sim-name"
                 type="text"
                 value={simName}
+                aria-label="Nombre de la prenda simulada"
+                className={`${FIELD_INPUT} font-medium hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                 onChange={(e) => setSimName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-semibold"
               />
             </div>
             <div>
-              <label htmlFor="sim-cat" className="block text-xs font-bold mr-text-secondary mb-1">
+              <label htmlFor="sim-cat" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                 Categoría
               </label>
               <select
                 id="sim-cat"
                 value={simCat}
+                aria-label="Categoría del lote simulado"
+                className={`${FIELD_SELECT} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                 onChange={(e) => setSimCat(e.target.value as CategoryId)}
-                className="w-full px-3 py-2.5 rounded-xl mr-input text-sm font-semibold"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -577,7 +584,7 @@ export function AccountingView({
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
             <div>
-              <label htmlFor="sim-pieces" className="block text-xs font-bold mr-text-secondary mb-1">
+              <label htmlFor="sim-pieces" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                 Piezas en el lote
               </label>
               <input
@@ -585,12 +592,13 @@ export function AccountingView({
                 type="number"
                 min={1}
                 value={simPieces}
+                aria-label="Piezas en el lote simulado"
+                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                 onChange={(e) => setSimPieces(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-bold mr-tabular"
               />
             </div>
             <div>
-              <label htmlFor="sim-cost" className="block text-xs font-bold mr-text-secondary mb-1">
+              <label htmlFor="sim-cost" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                 Costo del lote ($)
               </label>
               <input
@@ -599,12 +607,13 @@ export function AccountingView({
                 min={0}
                 step={50}
                 value={simCost}
+                aria-label="Costo del lote simulado"
+                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                 onChange={(e) => setSimCost(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-bold mr-tabular"
               />
             </div>
             <div>
-              <label htmlFor="sim-extra" className="block text-xs font-bold mr-text-secondary mb-1">
+              <label htmlFor="sim-extra" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                 Extras (envío/bolsas)
               </label>
               <input
@@ -613,14 +622,15 @@ export function AccountingView({
                 min={0}
                 step={20}
                 value={simExtra}
+                aria-label="Costos extras del lote simulado"
+                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                 onChange={(e) => setSimExtra(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-bold mr-tabular"
               />
             </div>
             <div>
               <label
                 htmlFor="sim-price"
-                className="block text-xs font-bold text-fuchsia-700 dark:text-fuchsia-300 mb-1"
+                className="block text-xs font-semibold text-[var(--accent)] mb-1"
               >
                 Precio venta / pza ($)
               </label>
@@ -630,58 +640,61 @@ export function AccountingView({
                 min={0}
                 step={10}
                 value={simPrice}
+                aria-label="Precio de venta por pieza simulado"
+                className={`${FIELD_INPUT} font-semibold text-right tabular-nums border-[var(--accent)] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                 onChange={(e) => setSimPrice(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-extrabold mr-tabular border-fuchsia-300 dark:border-fuchsia-700"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3.5 rounded-2xl mr-subtle">
-              <span className="block text-[11px] font-semibold mr-text-secondary">
+          <div className="grid grid-cols-2 sm:grid-cols-4 border border-[var(--border-subtle)] rounded-lg bg-[var(--surface-elevated)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
+            <div className="p-3.5">
+              <span className="block text-xs font-medium text-[var(--text-muted)]">
                 Costo real / pza
               </span>
-              <span className="text-base font-extrabold mr-tabular">{fmt(unitCost)}</span>
+              <span className="text-base font-semibold tabular-nums">{fmt(unitCost)}</span>
             </div>
-            <div className="p-3.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/60">
-              <span className="block text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                Ganas / pza
-              </span>
-              <span className="text-base font-extrabold text-emerald-700 dark:text-emerald-400 mr-tabular">
+            <div className="p-3.5 bg-[var(--success-soft)]/50">
+              <span className="block text-xs font-medium text-[var(--success)]">Ganas / pza</span>
+              <span className="text-base font-semibold text-[var(--success)] tabular-nums">
                 {fmt(unitProfit)}
               </span>
             </div>
-            <div className="p-3.5 rounded-2xl mr-badge-brand">
-              <span className="block text-[11px] font-semibold">ROI / pieza</span>
-              <span className="text-base font-extrabold mr-tabular">{roi.toFixed(0)}%</span>
+            <div className="p-3.5 bg-[var(--accent-soft)]/50">
+              <span className="block text-xs font-medium text-[var(--accent-soft-text)]">
+                ROI / pieza
+              </span>
+              <span className="text-base font-semibold text-[var(--accent-soft-text)] tabular-nums">
+                {roi.toFixed(0)}%
+              </span>
             </div>
-            <div className="p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/60">
-              <span className="block text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+            <div className="p-3.5 bg-[var(--warning-soft)]/50">
+              <span className="block text-xs font-medium text-[var(--warning)]">
                 Recuperas en
               </span>
-              <span className="text-base font-extrabold text-amber-700 dark:text-amber-400 mr-tabular">
+              <span className="text-base font-semibold text-[var(--warning)] tabular-nums">
                 {safePrice > 0 ? `${recover} pzs` : '—'}
               </span>
             </div>
           </div>
 
           <div
-            className={`p-4 rounded-2xl text-xs sm:text-sm leading-relaxed border ${
+            className={`p-4 rounded-lg text-xs sm:text-sm leading-relaxed border ${
               unitProfit <= 0 || roi < 45
-                ? 'bg-rose-50 dark:bg-rose-950/35 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200'
+                ? 'bg-[var(--danger-soft)] border-[var(--danger)]/35 text-[var(--danger)]'
                 : roi >= 80
-                ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
-                : 'bg-amber-50 dark:bg-amber-950/35 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+                ? 'bg-[var(--success-soft)] border-[var(--success)]/35 text-[var(--success)]'
+                : 'bg-[var(--warning-soft)] border-[var(--warning)]/35 text-[var(--warning)]'
             }`}
           >
             {unitProfit <= 0 ? (
-              <p>
+              <p className="max-w-prose leading-relaxed tabular-nums">
                 <strong>No conviene comprarlo así:</strong> Cada pieza te cuesta{' '}
                 <strong>{fmt(unitCost)}</strong> y la venderías en <strong>{fmt(safePrice)}</strong>.
                 Sube el precio o negocia un mejor costo.
               </p>
             ) : roi >= 80 ? (
-              <p>
+              <p className="max-w-prose leading-relaxed tabular-nums">
                 <strong>Excelente compra:</strong> Con un ROI de{' '}
                 <strong>{roi.toFixed(0)}%</strong> recuperas toda tu inversión vendiendo solo{' '}
                 <strong>
@@ -690,13 +703,13 @@ export function AccountingView({
                 y el resto será ganancia limpia ({fmt(unitProfit * safePieces)} totales).
               </p>
             ) : roi >= 45 ? (
-              <p>
+              <p className="max-w-prose leading-relaxed tabular-nums">
                 <strong>Compra aceptable:</strong> Te deja <strong>{fmt(unitProfit)}</strong> por
                 pieza. Para un margen más cómodo (80%), prueba vender cada prenda en{' '}
                 <strong>{fmt(idealPrice)}</strong>.
               </p>
             ) : (
-              <p>
+              <p className="max-w-prose leading-relaxed tabular-nums">
                 <strong>Margen muy apretado:</strong> Con solo {roi.toFixed(0)}% de ROI te costará
                 cubrir los gastos del mes. Intenta vender cada pieza en al menos{' '}
                 <strong>{fmt(idealPrice)}</strong>.
@@ -704,11 +717,7 @@ export function AccountingView({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={handleSaveSim}
-            className="w-full py-3 min-h-[44px] rounded-2xl mr-btn-primary text-sm font-bold cursor-pointer"
-          >
+          <button type="button" className={`${BTN_PRIMARY} w-full hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={handleSaveSim}>
             Guardarlo en Mis Lotes
           </button>
         </div>

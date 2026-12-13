@@ -4,14 +4,14 @@ import './globals.css';
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-plus-jakarta',
   display: 'swap',
 });
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
-  weight: ['600', '700'],
+  weight: ['500', '600', '700'],
   variable: '--font-playfair',
   display: 'swap',
 });
@@ -51,7 +51,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-screen overflow-x-hidden selection:bg-fuchsia-200 selection:text-fuchsia-950 dark:selection:bg-fuchsia-900 dark:selection:text-fuchsia-100">
+      <body className="min-h-screen overflow-x-hidden selection:bg-[var(--accent-soft)] selection:text-[var(--accent-soft-text)]">
         {children}
       </body>
     </html>

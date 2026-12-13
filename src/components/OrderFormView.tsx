@@ -17,7 +17,22 @@ import {
   Store,
   Trash2,
 } from 'lucide-react';
-import { getNextOrderFolio, ORDER_PAYMENT_METHODS, todayIso } from '@/lib/domain';
+import {
+  BTN_DANGER_SM,
+  BTN_GHOST_SM,
+  BTN_PRIMARY,
+  BTN_PRIMARY_SM,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+  FIELD_INPUT,
+  FIELD_SELECT,
+} from './ui/Primitives';
+import {
+  getNextOrderFolio,
+  ORDER_PAYMENT_METHODS,
+  SSR_REFERENCE_DATE,
+  todayIso,
+} from '@/lib/domain';
 import { getSyncStatusLabel } from '@/lib/ui-helpers';
 import type { OrderFormInput } from '@/hooks/useModasReyna';
 import type {
@@ -52,6 +67,13 @@ function createEmptyRow(index: number): OrderItem {
   };
 }
 
+function createInitialRows(): OrderItem[] {
+  return [
+    { id: 'row-init-0', quantity: 1, description: '', unitPrice: 0, unitCost: 0 },
+    { id: 'row-init-1', quantity: 1, description: '', unitPrice: 0, unitCost: 0 },
+  ];
+}
+
 export function OrderFormView({
   lots,
   orders,
@@ -66,14 +88,14 @@ export function OrderFormView({
   const nextFolio = useMemo(() => getNextOrderFolio(orders), [orders]);
 
   const [folio, setFolio] = useState(nextFolio);
-  const [date, setDate] = useState(() => todayIso());
+  const [date, setDate] = useState(SSR_REFERENCE_DATE);
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [contactChannel, setContactChannel] = useState<ContactChannel>('WhatsApp');
   const [deliveryType, setDeliveryType] = useState<DeliveryType>('Recoge en tienda');
   const [paymentMethod, setPaymentMethod] = useState<OrderPaymentMethod>('Efectivo');
   const [shipping, setShipping] = useState<number>(0);
-  const [items, setItems] = useState<OrderItem[]>(() => [createEmptyRow(0), createEmptyRow(1)]);
+  const [items, setItems] = useState<OrderItem[]>(createInitialRows);
   const [manualRows, setManualRows] = useState<Record<string, boolean>>({});
   const [searchTerm, setSearchTerm] = useState('');
   const [loadedOrderFolio, setLoadedOrderFolio] = useState<string | null>(null);
@@ -83,6 +105,12 @@ export function OrderFormView({
       setFolio(nextFolio);
     }
   }, [nextFolio, loadedOrderFolio]);
+
+  useEffect(() => {
+    if (!loadedOrderFolio) {
+      setDate(todayIso());
+    }
+  }, [loadedOrderFolio]);
 
   useEffect(() => {
     if (!prefillLotId) return;
@@ -256,82 +284,80 @@ export function OrderFormView({
     }
   }
 
+  const syncDotClass =
+    sync.status === 'synced'
+      ? 'bg-[var(--success)]'
+      : sync.status === 'syncing' || sync.status === 'pending'
+      ? 'bg-[var(--warning)]'
+      : sync.status === 'error'
+      ? 'bg-[var(--danger)]'
+      : 'bg-[var(--text-muted)]';
+
   return (
     <>
       {/* ================================================================== */}
       {/* VISTA INTERACTIVA EN PANTALLA (OCULTA AL IMPRIMIR)                 */}
       {/* ================================================================== */}
-      <section className="no-print space-y-5 mr-animate-view">
-        {/* Barra rápida Google Sheets */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl mr-card">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl mr-badge-brand flex items-center justify-center shrink-0">
-              <Cloud className="w-5 h-5" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="text-xs sm:text-sm font-extrabold">
-                Nota de Pedido conectada al Inventario y Google Sheets
-              </p>
-              <p className="text-[11px] sm:text-xs mr-text-secondary">
-                Estado: <strong>{getSyncStatusLabel(sync.status)}</strong> ·{' '}
-                <strong>{availableLots.length}</strong> producto(s) con stock listo para pedir.
-              </p>
-            </div>
+      <section className="no-print space-y-5 reyna-animate-view">
+        {/* Indicador compacto de Google Sheets */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <Cloud className="w-4 h-4 text-[var(--accent)] shrink-0" aria-hidden="true" />
+            <span className={`w-2 h-2 rounded-full shrink-0 ${syncDotClass}`} aria-hidden="true" />
+            <span className="font-medium text-[var(--text-primary)] truncate">
+              {getSyncStatusLabel(sync.status)}
+            </span>
+            <span className="text-[var(--text-muted)] tabular-nums">
+              · {availableLots.length} producto(s) con stock listo
+            </span>
           </div>
-          <button
-            type="button"
-            onClick={onOpenSheetsModal}
-            className="px-4 py-2.5 min-h-[42px] rounded-xl mr-btn-secondary text-xs font-bold cursor-pointer shrink-0"
-          >
-            {sync.connected ? 'Configurar Sheets / Token' : 'Conectar Google Sheets y Token'}
+          <button type="button" className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onOpenSheetsModal}>
+            {sync.connected ? 'Configurar Sheets' : 'Conectar Sheets'}
           </button>
         </div>
 
         {/* Formulario Nota de Pedido */}
         <form
           onSubmit={handleSubmit}
-          className="rounded-3xl mr-card overflow-hidden border-2 border-fuchsia-300/80 dark:border-purple-700/80"
+          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] shadow-[var(--shadow-sm)] overflow-hidden"
         >
-          {/* Membrete Superior */}
-          <div className="p-4 sm:p-7 border-b border-fuchsia-200/80 dark:border-purple-800/80 bg-gradient-to-r from-pink-50/90 via-white to-purple-50/90 dark:from-pink-950/30 dark:via-[#191122] dark:to-purple-950/35">
+          {/* Membrete Editorial Boutique */}
+          <div className="p-4 sm:p-6 border-b border-[var(--border-subtle)] bg-[var(--surface-elevated)]">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-              <div className="lg:col-span-4 flex items-center gap-3">
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 border-fuchsia-400/70 dark:border-fuchsia-600/70 bg-white dark:bg-[#231830] flex flex-col items-center justify-center text-fuchsia-700 dark:text-fuchsia-300 shadow-sm shrink-0">
-                  <Crown className="w-5 h-5 sm:w-6 sm:h-6 mb-0.5" aria-hidden="true" />
-                  <span className="text-[9px] font-extrabold tracking-widest uppercase">Modas</span>
+              <div className="lg:col-span-4 flex items-center gap-3.5">
+                <div className="w-14 h-14 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-1)] flex flex-col items-center justify-center text-[var(--accent)] shrink-0">
+                  <Crown className="w-5 h-5" aria-hidden="true" />
+                  <span className="text-xs font-semibold uppercase tracking-wider">Modas</span>
                 </div>
                 <div>
-                  <p className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.22em] text-fuchsia-700 dark:text-fuchsia-300">
+                  <span className="block text-xs font-medium uppercase tracking-widest text-[var(--accent)]">
                     Boutique
-                  </p>
-                  <h2 className="mr-wordmark text-2xl sm:text-3xl font-bold tracking-tight text-fuchsia-800 dark:text-fuchsia-200 leading-none">
+                  </span>
+                  <h2 className="reyna-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)] leading-tight">
                     MODAS REYNA
                   </h2>
                 </div>
               </div>
 
-              <div className="lg:col-span-5 text-xs sm:text-sm space-y-1 text-fuchsia-950 dark:text-fuchsia-100">
-                <p className="font-extrabold tracking-tight">
+              <div className="lg:col-span-5 text-xs sm:text-sm space-y-1 text-[var(--text-primary)]">
+                <p className="font-semibold tracking-tight leading-snug max-w-prose">
                   AVENIDA NACIONAL # 10, SAN PABLITO CHICONCUAC.
                 </p>
-                <p className="flex items-center gap-1.5 font-bold mr-tabular">
-                  <Phone
-                    className="w-3.5 h-3.5 text-fuchsia-600 dark:text-fuchsia-400 shrink-0"
-                    aria-hidden="true"
-                  />
-                  TEL.: 55 4894 2906 / 59 5101 9198
+                <p className="flex items-center gap-1.5 font-medium tabular-nums leading-snug max-w-prose">
+                  <Phone className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" aria-hidden="true" />
+                  <span>TEL.: 55 4894 2906 / 59 5101 9198</span>
                 </p>
-                <p className="flex items-center gap-1.5 font-bold text-fuchsia-700 dark:text-fuchsia-300">
+                <p className="flex items-center gap-1.5 font-medium text-[var(--accent)] leading-snug max-w-prose">
                   <Share2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  Facebook: REYNA MUÑOZ
+                  <span>Facebook: REYNA MUÑOZ</span>
                 </p>
               </div>
 
-              <div className="lg:col-span-3 grid grid-cols-2 lg:grid-cols-1 gap-2.5">
+              <div className="lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
                 <div className="flex items-center gap-2">
                   <label
                     htmlFor="order-folio"
-                    className="text-xs font-extrabold uppercase tracking-wider text-fuchsia-800 dark:text-fuchsia-300 w-14 shrink-0"
+                    className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-14 shrink-0"
                   >
                     Pedido
                   </label>
@@ -339,15 +365,16 @@ export function OrderFormView({
                     id="order-folio"
                     type="text"
                     required
+                    aria-label="Número de folio del pedido"
+                    className={`${FIELD_INPUT} font-semibold tabular-nums text-center border-[var(--border-strong)] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                     value={folio}
                     onChange={(e) => setFolio(e.target.value)}
-                    className="w-full px-3 py-2 min-h-[42px] rounded-xl mr-input text-sm font-extrabold mr-tabular text-center border-fuchsia-300 dark:border-purple-700"
                   />
                 </div>
                 <div className="flex items-center gap-2">
                   <label
                     htmlFor="order-date"
-                    className="text-xs font-extrabold uppercase tracking-wider text-fuchsia-800 dark:text-fuchsia-300 w-14 shrink-0"
+                    className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] w-14 shrink-0"
                   >
                     Fecha
                   </label>
@@ -355,9 +382,10 @@ export function OrderFormView({
                     id="order-date"
                     type="date"
                     required
+                    aria-label="Fecha del pedido"
+                    className={`${FIELD_INPUT} text-xs sm:text-sm font-medium tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full px-3 py-2 min-h-[42px] rounded-xl mr-input text-xs sm:text-sm font-bold"
                   />
                 </div>
               </div>
@@ -367,11 +395,11 @@ export function OrderFormView({
           {/* Datos del cliente */}
           <div className="p-4 sm:p-6 space-y-4 border-b border-[var(--border-subtle)]">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm sm:text-base font-extrabold uppercase tracking-wider text-fuchsia-700 dark:text-fuchsia-300">
+              <h3 className="text-sm font-medium uppercase tracking-wider text-[var(--accent)]">
                 Datos del cliente
               </h3>
               {loadedOrderFolio && (
-                <span className="px-3 py-1 rounded-full text-[11px] font-bold mr-badge-brand">
+                <span className="px-3 py-1 rounded-full text-xs font-medium tabular-nums bg-[var(--accent-soft)] text-[var(--accent-soft-text)]">
                   Viendo pedido #{loadedOrderFolio}
                 </span>
               )}
@@ -381,42 +409,46 @@ export function OrderFormView({
               <div className="sm:col-span-7">
                 <label
                   htmlFor="order-customer"
-                  className="block text-xs font-bold mr-text-secondary mb-1"
+                  className="block text-xs font-medium text-[var(--text-muted)] mb-1"
                 >
-                  Nombre:
+                  Nombre
                 </label>
                 <input
                   id="order-customer"
                   type="text"
                   required
+                  aria-label="Nombre completo del cliente"
+                  placeholder="Nombre completo del cliente"
+                  className={`${FIELD_INPUT} min-h-[44px] font-medium hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Nombre completo del cliente"
-                  className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl mr-input text-sm font-semibold"
                 />
               </div>
 
               <div className="sm:col-span-5">
                 <label
                   htmlFor="order-phone"
-                  className="block text-xs font-bold mr-text-secondary mb-1"
+                  className="block text-xs font-medium text-[var(--text-muted)] mb-1"
                 >
-                  Celular:
+                  Celular
                 </label>
                 <input
                   id="order-phone"
                   type="tel"
+                  aria-label="Número de celular del cliente"
+                  placeholder="Ej. 55 1234 5678"
+                  className={`${FIELD_INPUT} min-h-[44px] font-medium tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Ej. 55 1234 5678"
-                  className="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl mr-input text-sm font-bold mr-tabular"
                 />
               </div>
             </div>
 
             {/* Medio de contacto */}
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              <span className="text-xs font-extrabold mr-text-secondary">Medio de Contacto:</span>
+              <span className="text-xs font-medium text-[var(--text-muted)]">
+                Medio de contacto:
+              </span>
               <div className="flex flex-wrap items-center gap-2">
                 {(
                   [
@@ -430,16 +462,12 @@ export function OrderFormView({
                     <button
                       key={id}
                       type="button"
-                      onClick={() => setContactChannel(id)}
                       aria-pressed={selected}
-                      className={`inline-flex items-center gap-2 px-4 py-2 min-h-[42px] rounded-full text-xs font-bold border transition cursor-pointer ${
-                        selected
-                          ? 'mr-btn-primary border-transparent'
-                          : 'mr-btn-secondary border-[var(--border-subtle)]'
-                      }`}
+                      className={`${selected ? BTN_PRIMARY_SM : BTN_SECONDARY_SM} rounded-full min-h-[40px] px-4 hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                      onClick={() => setContactChannel(id)}
                     >
                       <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                      {id}
+                      <span>{id}</span>
                     </button>
                   );
                 })}
@@ -448,19 +476,19 @@ export function OrderFormView({
           </div>
 
           {/* Partidas conectadas al inventario */}
-          <div className="p-4 sm:p-6 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-fuchsia-700 dark:text-fuchsia-300">
+          <div className="p-4 sm:p-6 space-y-3 border-b border-[var(--border-subtle)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
                 <PackageCheck className="w-4 h-4" aria-hidden="true" />
-                Productos del Pedido (conectado a Inventario)
+                <span>Productos del pedido (inventario en vivo)</span>
               </span>
-              <span className="text-[11px] mr-text-secondary">
-                Al guardar, se descuenta del stock automáticamente
+              <span className="text-xs text-[var(--text-muted)]">
+                Al guardar se descuenta del stock automáticamente
               </span>
             </div>
 
-            {/* Vista MÓVIL: Tarjetas táctiles por renglón */}
-            <div className="sm:hidden space-y-3">
+            {/* Vista MÓVIL: Filas con divisores finos */}
+            <div className="sm:hidden divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-lg bg-[var(--surface-elevated)]">
               {items.map((row, idx) => {
                 const matchedLot = row.lotId ? lots.find((l) => l.id === row.lotId) : undefined;
                 const isManual = Boolean(manualRows[row.id]);
@@ -470,20 +498,17 @@ export function OrderFormView({
                 const overStock = Boolean(matchedLot && rowQty > matchedLot.remainingPieces);
 
                 return (
-                  <div
-                    key={row.id}
-                    className="p-3.5 rounded-2xl mr-subtle space-y-3 border border-fuchsia-200/70 dark:border-purple-800/70"
-                  >
+                  <div key={row.id} className="p-3.5 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-fuchsia-700 dark:text-fuchsia-300">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)] tabular-nums">
                         Artículo #{idx + 1}
                       </span>
                       <button
                         type="button"
-                        onClick={() => removeRow(row.id)}
                         disabled={items.length <= 1}
                         aria-label={`Eliminar artículo ${idx + 1}`}
-                        className="p-2 rounded-lg mr-text-secondary hover:text-rose-600 disabled:opacity-25 cursor-pointer"
+                        className={`${BTN_DANGER_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                        onClick={() => removeRow(row.id)}
                       >
                         <Trash2 className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -492,8 +517,8 @@ export function OrderFormView({
                     <select
                       value={isManual ? '__manual__' : row.lotId || ''}
                       aria-label={`Seleccionar producto del inventario renglón ${idx + 1}`}
+                      className={`${FIELD_SELECT} min-h-[44px] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                       onChange={(e) => selectInventoryForRow(row.id, e.target.value)}
-                      className="w-full px-3 py-2.5 min-h-[44px] rounded-xl mr-input text-sm font-semibold"
                     >
                       <option value="">Selecciona producto del inventario...</option>
                       {availableLots.map((l) => (
@@ -515,17 +540,15 @@ export function OrderFormView({
                         value={row.description}
                         aria-label={`Descripción manual renglón ${idx + 1}`}
                         placeholder="Escribe el nombre de la prenda..."
+                        className={`${FIELD_INPUT} min-h-[44px] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                         onChange={(e) => updateItem(row.id, { description: e.target.value })}
-                        className="w-full px-3 py-2.5 min-h-[44px] rounded-xl mr-input text-sm font-semibold"
                       />
                     )}
 
                     {matchedLot && (
                       <p
-                        className={`text-[11px] font-bold ${
-                          overStock
-                            ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-emerald-700 dark:text-emerald-400'
+                        className={`text-xs font-medium max-w-prose leading-relaxed tabular-nums ${
+                          overStock ? 'text-[var(--danger)]' : 'text-[var(--success)]'
                         }`}
                       >
                         {overStock
@@ -536,17 +559,17 @@ export function OrderFormView({
 
                     <div className="grid grid-cols-12 gap-2 items-end">
                       <div className="col-span-5">
-                        <span className="block text-[10px] font-bold mr-text-secondary mb-1">
+                        <span className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                           Cantidad
                         </span>
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
+                            aria-label={`Disminuir cantidad renglón ${idx + 1}`}
+                            className={`${BTN_SECONDARY_SM} w-10 min-h-[44px] px-0 hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                             onClick={() =>
                               updateItem(row.id, { quantity: Math.max(1, rowQty - 1) })
                             }
-                            aria-label={`Disminuir cantidad renglón ${idx + 1}`}
-                            className="w-10 h-11 rounded-xl mr-btn-secondary flex items-center justify-center cursor-pointer"
                           >
                             <Minus className="w-4 h-4" aria-hidden="true" />
                           </button>
@@ -555,18 +578,18 @@ export function OrderFormView({
                             min={1}
                             value={row.quantity}
                             aria-label={`Cantidad móvil renglón ${idx + 1}`}
+                            className={`${FIELD_INPUT} min-h-[44px] px-1 text-center font-semibold tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                             onChange={(e) =>
                               updateItem(row.id, {
                                 quantity: Math.max(1, Number(e.target.value) || 1),
                               })
                             }
-                            className="w-full px-1 py-2 min-h-[44px] rounded-xl mr-input text-sm font-extrabold text-center mr-tabular"
                           />
                           <button
                             type="button"
-                            onClick={() => updateItem(row.id, { quantity: rowQty + 1 })}
                             aria-label={`Aumentar cantidad renglón ${idx + 1}`}
-                            className="w-10 h-11 rounded-xl mr-btn-secondary flex items-center justify-center cursor-pointer"
+                            className={`${BTN_SECONDARY_SM} w-10 min-h-[44px] px-0 hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                            onClick={() => updateItem(row.id, { quantity: rowQty + 1 })}
                           >
                             <Plus className="w-4 h-4" aria-hidden="true" />
                           </button>
@@ -576,7 +599,7 @@ export function OrderFormView({
                       <div className="col-span-4">
                         <label
                           htmlFor={`mob-price-${row.id}`}
-                          className="block text-[10px] font-bold mr-text-secondary mb-1"
+                          className="block text-xs font-medium text-[var(--text-muted)] mb-1"
                         >
                           P. Unit.
                         </label>
@@ -586,18 +609,21 @@ export function OrderFormView({
                           min={0}
                           step={5}
                           value={row.unitPrice}
+                          aria-label={`Precio unitario móvil renglón ${idx + 1}`}
+                          className={`${FIELD_INPUT} min-h-[44px] text-right font-semibold tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                           onChange={(e) =>
                             updateItem(row.id, {
                               unitPrice: Math.max(0, Number(e.target.value) || 0),
                             })
                           }
-                          className="w-full px-2.5 py-2 min-h-[44px] rounded-xl mr-input text-sm font-bold text-right mr-tabular"
                         />
                       </div>
 
                       <div className="col-span-3 text-right pb-2">
-                        <span className="block text-[10px] font-bold mr-text-secondary">Total</span>
-                        <span className="text-sm font-extrabold mr-tabular">
+                        <span className="block text-xs font-medium text-[var(--text-muted)]">
+                          Total
+                        </span>
+                        <span className="text-sm font-semibold tabular-nums">
                           {row.description.trim() ? fmt(rowTotal) : '—'}
                         </span>
                       </div>
@@ -608,18 +634,18 @@ export function OrderFormView({
             </div>
 
             {/* Vista ESCRITORIO: Tabla */}
-            <div className="hidden sm:block overflow-x-auto mr-scroll rounded-2xl border border-fuchsia-200 dark:border-purple-800">
+            <div className="hidden sm:block overflow-x-auto reyna-scroll rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)]">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="mr-brand-gradient text-white text-xs font-extrabold uppercase tracking-wider">
-                    <th className="py-3 px-3 w-24 text-center">Cantidad</th>
-                    <th className="py-3 px-3">Producto (Inventario) / Descripción</th>
-                    <th className="py-3 px-3 w-32 text-right">P. Unit.</th>
-                    <th className="py-3 px-3 w-28 text-right">Total</th>
-                    <th className="py-3 px-2 w-12 text-center" aria-label="Quitar" />
+                  <tr className="border-b border-[var(--border-strong)] bg-[var(--surface-1)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    <th className="py-2.5 px-3 w-24 text-right">Cant.</th>
+                    <th className="py-2.5 px-3">Producto (Inventario) / Descripción</th>
+                    <th className="py-2.5 px-3 w-32 text-right">P. Unit.</th>
+                    <th className="py-2.5 px-3 w-28 text-right">Total</th>
+                    <th className="py-2.5 px-2 w-12 text-right" aria-label="Quitar" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-fuchsia-100 dark:divide-purple-900/70">
+                <tbody className="divide-y divide-[var(--border-subtle)]">
                   {items.map((row, idx) => {
                     const matchedLot = row.lotId
                       ? lots.find((l) => l.id === row.lotId)
@@ -630,27 +656,27 @@ export function OrderFormView({
                     const overStock = Boolean(matchedLot && rowQty > matchedLot.remainingPieces);
 
                     return (
-                      <tr key={row.id} className="bg-[var(--bg-surface)]">
+                      <tr key={row.id}>
                         <td className="p-2 align-top">
                           <input
                             type="number"
                             min={1}
                             value={row.quantity}
                             aria-label={`Cantidad renglón ${idx + 1}`}
+                            className={`${FIELD_INPUT} text-right font-semibold tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                             onChange={(e) =>
                               updateItem(row.id, {
                                 quantity: Math.max(1, Number(e.target.value) || 1),
                               })
                             }
-                            className="w-full px-2.5 py-2 rounded-xl mr-input text-sm font-extrabold text-center mr-tabular"
                           />
                         </td>
                         <td className="p-2 space-y-1.5">
                           <select
                             value={isManual ? '__manual__' : row.lotId || ''}
                             aria-label={`Descripción renglón ${idx + 1}`}
+                            className={`${FIELD_SELECT} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                             onChange={(e) => selectInventoryForRow(row.id, e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl mr-input text-sm font-semibold"
                           >
                             <option value="">Selecciona producto del inventario...</option>
                             {availableLots.map((l) => (
@@ -672,17 +698,15 @@ export function OrderFormView({
                               value={row.description}
                               aria-label={`Texto libre renglón ${idx + 1}`}
                               placeholder="Escribe el nombre de la prenda..."
+                              className={`${FIELD_INPUT} text-xs sm:text-sm hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                               onChange={(e) => updateItem(row.id, { description: e.target.value })}
-                              className="w-full px-3 py-1.5 rounded-xl mr-input text-xs sm:text-sm font-semibold"
                             />
                           )}
 
                           {matchedLot && (
                             <p
-                              className={`text-[11px] font-bold px-1 ${
-                                overStock
-                                  ? 'text-rose-600 dark:text-rose-400'
-                                  : 'text-emerald-700 dark:text-emerald-400'
+                              className={`text-xs font-medium px-1 max-w-prose leading-relaxed tabular-nums ${
+                                overStock ? 'text-[var(--danger)]' : 'text-[var(--success)]'
                               }`}
                             >
                               {overStock
@@ -698,24 +722,24 @@ export function OrderFormView({
                             step={5}
                             value={row.unitPrice}
                             aria-label={`Precio unitario renglón ${idx + 1}`}
+                            className={`${FIELD_INPUT} text-right font-semibold tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                             onChange={(e) =>
                               updateItem(row.id, {
                                 unitPrice: Math.max(0, Number(e.target.value) || 0),
                               })
                             }
-                            className="w-full px-2.5 py-2 rounded-xl mr-input text-sm font-bold text-right mr-tabular"
                           />
                         </td>
-                        <td className="p-2 pt-4 text-right font-extrabold text-sm mr-tabular pr-3 align-top">
+                        <td className="p-2 pt-4 text-right font-semibold text-sm tabular-nums pr-3 align-top">
                           {row.description.trim() ? fmt(rowTotal) : '—'}
                         </td>
-                        <td className="p-2 pt-2.5 text-center align-top">
+                        <td className="p-2 pt-2.5 text-right align-top">
                           <button
                             type="button"
-                            onClick={() => removeRow(row.id)}
                             disabled={items.length <= 1}
                             aria-label={`Eliminar renglón ${idx + 1}`}
-                            className="w-8 h-8 rounded-lg mr-text-secondary hover:text-rose-600 disabled:opacity-25 flex items-center justify-center cursor-pointer"
+                            className={`${BTN_DANGER_SM} px-2 hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                            onClick={() => removeRow(row.id)}
                           >
                             <Trash2 className="w-4 h-4" aria-hidden="true" />
                           </button>
@@ -728,23 +752,19 @@ export function OrderFormView({
             </div>
 
             <div className="flex justify-start">
-              <button
-                type="button"
-                onClick={addRow}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl mr-btn-secondary text-xs font-bold cursor-pointer"
-              >
-                <Plus className="w-4 h-4 text-fuchsia-600 dark:text-fuchsia-400" aria-hidden="true" />
-                Agregar renglón
+              <button type="button" className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={addRow}>
+                <Plus className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
+                <span>Agregar renglón</span>
               </button>
             </div>
           </div>
 
-          {/* Pie de Nota: ENTREGA / Pago + TOTAL / ENVIO / TOTAL */}
-          <div className="p-4 sm:p-6 pt-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-            <div className="lg:col-span-7 p-4 rounded-2xl mr-subtle space-y-3 flex flex-col justify-between">
+          {/* Pie de Nota: Entrega / Pago + Totales */}
+          <div className="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div className="lg:col-span-7 space-y-4 flex flex-col justify-between">
               <div className="space-y-2.5">
-                <div className="px-4 py-1.5 rounded-full mr-brand-gradient text-white text-xs font-extrabold uppercase tracking-widest text-center">
-                  Entrega
+                <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
+                  Entrega y método de pago
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {(['Recoge en tienda', 'Envío a domicilio'] as const).map((mode) => {
@@ -753,40 +773,41 @@ export function OrderFormView({
                       <button
                         key={mode}
                         type="button"
-                        onClick={() => setDeliveryType(mode)}
                         aria-pressed={selected}
-                        className={`flex items-center gap-2.5 px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-bold border transition cursor-pointer ${
+                        className={`${
+                          selected ? BTN_SECONDARY : BTN_GHOST_SM
+                        } min-h-[44px] justify-start border ${
                           selected
-                            ? 'bg-[var(--bg-surface)] border-fuchsia-500 text-fuchsia-700 dark:text-fuchsia-300 shadow-sm'
-                            : 'border-[var(--border-subtle)] mr-text-secondary hover:bg-[var(--bg-surface)]'
-                        }`}
+                            ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-soft-text)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--text-muted)]'
+                        } hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                        onClick={() => setDeliveryType(mode)}
                       >
                         <span
-                          className={`w-4 h-4 rounded-full border-2 shrink-0 ${
-                            selected ? 'border-fuchsia-600 bg-fuchsia-500' : 'border-fuchsia-300'
+                          className={`w-3 h-3 rounded-full border shrink-0 ${
+                            selected
+                              ? 'border-[var(--accent)] bg-[var(--accent)]'
+                              : 'border-[var(--border-strong)] bg-transparent'
                           }`}
+                          aria-hidden="true"
                         />
-                        {mode}
+                        <span>{mode}</span>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border-subtle)]">
+              <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[var(--border-subtle)]">
                 {ORDER_PAYMENT_METHODS.map((pm) => {
                   const selected = paymentMethod === pm;
                   return (
                     <button
                       key={pm}
                       type="button"
-                      onClick={() => setPaymentMethod(pm)}
                       aria-pressed={selected}
-                      className={`flex items-center justify-center px-2 py-2.5 min-h-[44px] rounded-xl text-xs font-bold border transition cursor-pointer ${
-                        selected
-                          ? 'mr-btn-primary border-transparent'
-                          : 'mr-btn-secondary border-[var(--border-subtle)]'
-                      }`}
+                      className={`${selected ? BTN_PRIMARY_SM : BTN_SECONDARY_SM} min-h-[42px] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                      onClick={() => setPaymentMethod(pm)}
                     >
                       {pm}
                     </button>
@@ -795,21 +816,21 @@ export function OrderFormView({
               </div>
             </div>
 
-            <div className="lg:col-span-5 rounded-2xl border border-fuchsia-200 dark:border-purple-800 overflow-hidden flex flex-col justify-between">
-              <div className="divide-y divide-fuchsia-100 dark:divide-purple-900/70">
-                <div className="flex items-center justify-between px-4 py-3 bg-[var(--bg-surface)]">
-                  <span className="px-3 py-1 rounded-lg mr-brand-gradient text-white text-[11px] font-extrabold uppercase tracking-wider">
-                    Total
+            <div className="lg:col-span-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] overflow-hidden flex flex-col justify-between">
+              <div className="divide-y divide-[var(--border-subtle)]">
+                <div className="flex items-center justify-between px-4 py-3">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    Subtotal
                   </span>
-                  <span className="text-base font-extrabold mr-tabular">{fmt(subtotal)}</span>
+                  <span className="text-base font-semibold tabular-nums">{fmt(subtotal)}</span>
                 </div>
 
-                <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[var(--bg-surface)]">
+                <div className="flex items-center justify-between gap-3 px-4 py-2.5">
                   <label
                     htmlFor="order-shipping"
-                    className="px-3 py-1 rounded-lg mr-brand-gradient text-white text-[11px] font-extrabold uppercase tracking-wider shrink-0"
+                    className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] shrink-0"
                   >
-                    Envío
+                    Envío ($)
                   </label>
                   <input
                     id="order-shipping"
@@ -817,16 +838,17 @@ export function OrderFormView({
                     min={0}
                     step={10}
                     value={shipping}
+                    aria-label="Costo de envío"
+                    className={`${FIELD_INPUT} w-32 min-h-[38px] text-right font-semibold tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                     onChange={(e) => setShipping(Math.max(0, Number(e.target.value) || 0))}
-                    className="w-32 px-3 py-1.5 min-h-[40px] rounded-xl mr-input text-sm font-extrabold text-right mr-tabular"
                   />
                 </div>
 
-                <div className="flex items-center justify-between px-4 py-3.5 bg-gradient-to-r from-pink-50 to-purple-50 dark:from-pink-950/35 dark:to-purple-950/40">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-fuchsia-800 dark:text-fuchsia-200">
+                <div className="flex items-center justify-between px-4 py-3.5 bg-[var(--accent-soft)]">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-soft-text)]">
                     Total Final
                   </span>
-                  <span className="text-xl font-extrabold text-fuchsia-700 dark:text-fuchsia-300 mr-tabular">
+                  <span className="text-xl font-semibold text-[var(--accent-soft-text)] tabular-nums">
                     {fmt(totalFinal)}
                   </span>
                 </div>
@@ -835,102 +857,98 @@ export function OrderFormView({
           </div>
 
           {/* Acciones de la Nota */}
-          <div className="px-4 sm:px-6 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="px-4 sm:px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--surface-elevated)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="grid grid-cols-2 sm:flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => resetForm()}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-2xl mr-btn-secondary text-xs sm:text-sm font-bold cursor-pointer"
-              >
+              <button type="button" className={`${BTN_SECONDARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={() => resetForm()}>
                 <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                Limpiar nota
+                <span>Limpiar nota</span>
               </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-2xl mr-btn-secondary text-xs sm:text-sm font-bold cursor-pointer"
-              >
-                <Printer className="w-4 h-4 text-fuchsia-600 dark:text-fuchsia-400" aria-hidden="true" />
-                Imprimir
+              <button type="button" className={`${BTN_SECONDARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={() => window.print()}>
+                <Printer className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
+                <span>Imprimir</span>
               </button>
             </div>
 
             <button
               type="submit"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[48px] rounded-2xl mr-btn-primary text-sm font-extrabold cursor-pointer"
+              className={`${BTN_PRIMARY} w-full sm:w-auto min-h-[46px] px-6 hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
             >
               <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-              Guardar Pedido y Descontar Stock
+              <span>Guardar Pedido y Descontar Stock</span>
             </button>
           </div>
         </form>
 
         {/* Historial de Pedidos */}
-        <div className="p-5 sm:p-6 rounded-3xl mr-card space-y-4">
+        <div className="p-5 sm:p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] shadow-[var(--shadow-sm)] space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-extrabold">Historial de Pedidos Guardados</h3>
-              <p className="text-xs mr-text-secondary">
+              <h3 className="text-base font-medium text-[var(--text-primary)]">
+                Historial de Pedidos Guardados
+              </h3>
+              <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
                 Consulta pedidos anteriores, cárgalos para imprimir o anúlalos para restaurar stock.
               </p>
             </div>
 
             <div className="relative w-full sm:w-64">
               <Search
-                className="w-4 h-4 mr-text-secondary absolute left-3 top-1/2 -translate-y-1/2"
+                className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
                 type="text"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar folio, cliente o tel..."
                 aria-label="Buscar pedidos"
-                className="w-full pl-9 pr-3 py-2 min-h-[42px] rounded-xl mr-input text-xs sm:text-sm"
+                className={`${FIELD_INPUT} pl-9 text-xs sm:text-sm hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
           </div>
 
           {filteredOrders.length === 0 ? (
-            <p className="py-6 text-center text-xs sm:text-sm mr-text-secondary">
-              Aún no hay pedidos guardados con esta nota.
+            <p className="py-6 text-left text-xs sm:text-sm text-[var(--text-muted)] max-w-prose leading-relaxed">
+              Aún no hay pedidos guardados con esta búsqueda.
             </p>
           ) : (
             <>
-              {/* Tarjetas Móvil */}
-              <div className="md:hidden space-y-2.5">
+              {/* Lista Móvil */}
+              <div className="md:hidden divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-lg bg-[var(--surface-elevated)]">
                 {filteredOrders.map((order) => (
-                  <div key={order.id} className="p-4 rounded-2xl mr-subtle space-y-2.5">
+                  <div key={order.id} className="p-4 space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="text-xs font-extrabold text-fuchsia-700 dark:text-fuchsia-300 mr-tabular">
+                      <div className="min-w-0">
+                        <span className="text-xs font-semibold text-[var(--accent)] tabular-nums">
                           Pedido #{order.folio}
                         </span>
-                        <h4 className="text-sm font-extrabold">{order.customerName}</h4>
-                        <p className="text-[11px] mr-text-secondary">
+                        <h4 className="text-sm font-bold truncate">{order.customerName}</h4>
+                        <p className="text-xs text-[var(--text-muted)] tabular-nums max-w-prose leading-relaxed">
                           {order.date} · {order.contactChannel}
                           {order.phone ? ` · ${order.phone}` : ''}
                         </p>
                       </div>
-                      <span className="text-base font-extrabold mr-tabular">{fmt(order.total)}</span>
+                      <span className="text-base font-semibold tabular-nums shrink-0">
+                        {fmt(order.total)}
+                      </span>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold mr-badge-brand">
+                      <span className="text-xs font-medium text-[var(--accent-soft-text)]">
                         {order.deliveryType} · {order.paymentMethod}
                       </span>
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
+                          className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                           onClick={() => loadOrderIntoNote(order)}
-                          className="px-3 py-1.5 min-h-[36px] rounded-xl mr-btn-secondary text-xs font-bold cursor-pointer"
                         >
                           Ver / Imprimir
                         </button>
                         <button
                           type="button"
+                          className={`${BTN_DANGER_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                           onClick={() => onDeleteOrder(order.id)}
-                          className="px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
                         >
                           Anular
                         </button>
@@ -941,10 +959,10 @@ export function OrderFormView({
               </div>
 
               {/* Tabla Escritorio */}
-              <div className="hidden md:block overflow-x-auto mr-scroll">
+              <div className="hidden md:block overflow-x-auto reyna-scroll">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[var(--border-subtle)] text-[11px] font-bold uppercase tracking-wider mr-text-secondary">
+                    <tr className="border-b border-[var(--border-strong)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                       <th className="pb-3 pr-3">Pedido</th>
                       <th className="pb-3 px-3">Fecha</th>
                       <th className="pb-3 px-3">Cliente</th>
@@ -955,44 +973,49 @@ export function OrderFormView({
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
                     {filteredOrders.map((order) => (
-                      <tr key={order.id} className="hover:bg-[var(--bg-subtle)]/60 transition">
-                        <td className="py-3 pr-3 font-extrabold text-fuchsia-700 dark:text-fuchsia-300 mr-tabular">
+                      <tr
+                        key={order.id}
+                        className="hover:bg-[var(--interactive)]/50 transition-colors motion-reduce:transition-none"
+                      >
+                        <td className="py-3 pr-3 font-semibold text-[var(--accent)] tabular-nums">
                           #{order.folio}
                         </td>
-                        <td className="py-3 px-3 text-xs font-semibold mr-text-secondary mr-tabular">
+                        <td className="py-3 px-3 text-xs font-medium text-[var(--text-muted)] tabular-nums">
                           {order.date}
                         </td>
                         <td className="py-3 px-3">
-                          <p className="font-bold">{order.customerName}</p>
-                          <p className="text-[11px] mr-text-secondary">
+                          <div className="font-semibold">{order.customerName}</div>
+                          <div className="text-xs text-[var(--text-muted)] tabular-nums">
                             {order.contactChannel}
                             {order.phone ? ` · ${order.phone}` : ''} · {order.items.length} partida(s)
-                          </p>
+                          </div>
                         </td>
                         <td className="py-3 px-3 text-xs">
-                          <span className="font-semibold block">{order.deliveryType}</span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold mr-badge-brand">
+                          <span className="font-medium block">{order.deliveryType}</span>
+                          <span className="text-xs text-[var(--text-muted)]">
                             {order.paymentMethod}
                           </span>
                         </td>
-                        <td className="py-3 px-3 text-right font-extrabold mr-tabular">
+                        <td className="py-3 px-3 text-right font-semibold tabular-nums">
                           {fmt(order.total)}
                         </td>
-                        <td className="py-3 pl-3 text-right space-x-2">
-                          <button
-                            type="button"
-                            onClick={() => loadOrderIntoNote(order)}
-                            className="px-2.5 py-1.5 rounded-xl mr-btn-secondary text-xs font-bold cursor-pointer"
-                          >
-                            Ver / Imprimir
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDeleteOrder(order.id)}
-                            className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                          >
-                            Anular
-                          </button>
+                        <td className="py-3 pl-3 text-right">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                              onClick={() => loadOrderIntoNote(order)}
+                            >
+                              Ver / Imprimir
+                            </button>
+                            <button
+                              type="button"
+                              className={`${BTN_DANGER_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                              onClick={() => onDeleteOrder(order.id)}
+                            >
+                              Anular
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1005,51 +1028,59 @@ export function OrderFormView({
       </section>
 
       {/* ================================================================== */}
-      {/* FORMATO ULTRA-COMPACTO DE IMPRESIÓN EN 1 SOLA HOJA (.print-only)   */}
+      {/* FORMATO COMPACTO DE IMPRESIÓN EN 1 SOLA HOJA (.print-only-slip)    */}
       {/* ================================================================== */}
-      <div className="print-only-slip hidden border-2 border-[#C026D3] rounded-xl p-4 text-[11px] text-[#1E1028] bg-white">
-        <div className="flex items-start justify-between gap-4 border-b border-[#C026D3] pb-2.5 mb-2.5">
+      <div className="print-only-slip hidden border border-[var(--border-strong)] rounded-lg p-4 text-xs text-[var(--ink-print)] bg-[var(--surface-print)]">
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--border-strong)] pb-2.5 mb-2.5">
           <div>
-            <p className="text-lg font-extrabold tracking-tight text-[#86198F] leading-none">
+            <div className="reyna-display text-lg font-semibold tracking-tight text-[var(--accent-soft-text)] leading-snug">
               MODAS REYNA
-            </p>
-            <p className="text-[10px] font-bold mt-1">
+            </div>
+            <p className="text-xs font-semibold mt-0.5 leading-snug max-w-prose">
               AVENIDA NACIONAL # 10, SAN PABLITO CHICONCUAC.
             </p>
-            <p className="text-[10px]">
+            <p className="text-xs leading-snug max-w-prose tabular-nums">
               TEL.: 55 4894 2906 / 59 5101 9198 · Facebook: REYNA MUÑOZ
             </p>
           </div>
           <div className="text-right shrink-0 space-y-0.5">
-            <p className="font-extrabold text-xs text-[#86198F]">
+            <div className="font-semibold text-xs text-[var(--accent-soft-text)] tabular-nums">
               PEDIDO: #{folio || '0001'}
-            </p>
-            <p className="font-semibold text-[10px]">Fecha: {date}</p>
+            </div>
+            <div className="font-medium text-xs tabular-nums">Fecha: {date}</div>
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 border-b border-[#EFE5F4] pb-2 mb-2.5 text-[10px]">
+        <div className="grid grid-cols-3 gap-2 border-b border-[var(--border-subtle)] pb-2 mb-2.5 text-xs">
           <div>
-            <span className="font-bold text-[#645072]">Cliente: </span>
-            <span className="font-bold">{customerName || '____________________'}</span>
+            <span className="font-semibold text-[var(--text-muted)]">Cliente: </span>
+            <span className="font-semibold">{customerName || '____________________'}</span>
           </div>
           <div>
-            <span className="font-bold text-[#645072]">Celular: </span>
-            <span className="font-bold">{phone || '______________'}</span>
+            <span className="font-semibold text-[var(--text-muted)]">Celular: </span>
+            <span className="font-semibold tabular-nums">{phone || '______________'}</span>
           </div>
           <div className="text-right">
-            <span className="font-bold text-[#645072]">Contacto: </span>
-            <span className="font-bold">{contactChannel}</span>
+            <span className="font-semibold text-[var(--text-muted)]">Contacto: </span>
+            <span className="font-semibold">{contactChannel}</span>
           </div>
         </div>
 
-        <table className="w-full border-collapse mb-2.5 text-[10px]">
+        <table className="w-full border-collapse mb-2.5 text-xs">
           <thead>
-            <tr className="bg-[#86198F] text-white">
-              <th className="py-1 px-2 text-center w-14 border border-[#86198F]">Cant.</th>
-              <th className="py-1 px-2 text-left border border-[#86198F]">Descripción</th>
-              <th className="py-1 px-2 text-right w-20 border border-[#86198F]">P. Unit.</th>
-              <th className="py-1 px-2 text-right w-24 border border-[#86198F]">Total</th>
+            <tr className="bg-[var(--accent-soft)] text-[var(--accent-soft-text)]">
+              <th className="py-1 px-2 text-right w-14 border border-[var(--border-strong)]">
+                Cant.
+              </th>
+              <th className="py-1 px-2 text-left border border-[var(--border-strong)]">
+                Descripción
+              </th>
+              <th className="py-1 px-2 text-right w-20 border border-[var(--border-strong)]">
+                P. Unit.
+              </th>
+              <th className="py-1 px-2 text-right w-24 border border-[var(--border-strong)]">
+                Total
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -1058,16 +1089,16 @@ export function OrderFormView({
               const p = Math.max(0, Number(row.unitPrice) || 0);
               return (
                 <tr key={`print-${row.id}`}>
-                  <td className="py-1 px-2 text-center border border-[#D8B4FE] font-bold">
+                  <td className="py-1 px-2 text-right border border-[var(--border-subtle)] font-semibold tabular-nums">
                     {row.description.trim() ? q : ''}
                   </td>
-                  <td className="py-1 px-2 border border-[#D8B4FE]">
+                  <td className="py-1 px-2 border border-[var(--border-subtle)]">
                     {row.description || '\u00A0'}
                   </td>
-                  <td className="py-1 px-2 text-right border border-[#D8B4FE]">
+                  <td className="py-1 px-2 text-right border border-[var(--border-subtle)] tabular-nums">
                     {row.description.trim() ? fmt(p) : ''}
                   </td>
-                  <td className="py-1 px-2 text-right border border-[#D8B4FE] font-bold">
+                  <td className="py-1 px-2 text-right border border-[var(--border-subtle)] font-semibold tabular-nums">
                     {row.description.trim() ? fmt(q * p) : ''}
                   </td>
                 </tr>
@@ -1077,30 +1108,32 @@ export function OrderFormView({
         </table>
 
         <div className="flex items-start justify-between gap-4 pt-1">
-          <div className="text-[10px] space-y-1">
-            <p>
-              <span className="font-bold text-[#86198F]">ENTREGA:</span> {deliveryType}
+          <div className="text-xs space-y-1">
+            <p className="leading-snug max-w-prose">
+              <span className="font-semibold text-[var(--accent-soft-text)]">ENTREGA:</span>{' '}
+              {deliveryType}
             </p>
-            <p>
-              <span className="font-bold text-[#86198F]">MÉTODO DE PAGO:</span> {paymentMethod}
+            <p className="leading-snug max-w-prose">
+              <span className="font-semibold text-[var(--accent-soft-text)]">MÉTODO DE PAGO:</span>{' '}
+              {paymentMethod}
             </p>
-            <p className="text-[9px] text-[#645072] pt-1">
-              ¡Gracias por tu compra en Modas Reyna!
+            <p className="text-xs text-[var(--text-muted)] pt-1 leading-snug max-w-prose">
+              Gracias por tu compra en Modas Reyna.
             </p>
           </div>
 
-          <div className="w-48 border border-[#C026D3] rounded-lg overflow-hidden text-[10px]">
-            <div className="flex justify-between px-2.5 py-1 border-b border-[#EFE5F4]">
-              <span className="font-bold">TOTAL</span>
-              <span className="font-bold">{fmt(subtotal)}</span>
+          <div className="w-48 border border-[var(--border-strong)] rounded-lg overflow-hidden text-xs">
+            <div className="flex justify-between px-2.5 py-1 border-b border-[var(--border-subtle)]">
+              <span className="font-semibold">TOTAL</span>
+              <span className="font-semibold tabular-nums">{fmt(subtotal)}</span>
             </div>
-            <div className="flex justify-between px-2.5 py-1 border-b border-[#EFE5F4]">
-              <span className="font-bold">ENVÍO</span>
-              <span className="font-bold">{fmt(shipping)}</span>
+            <div className="flex justify-between px-2.5 py-1 border-b border-[var(--border-subtle)]">
+              <span className="font-semibold">ENVÍO</span>
+              <span className="font-semibold tabular-nums">{fmt(shipping)}</span>
             </div>
-            <div className="flex justify-between px-2.5 py-1.5 bg-[#FAE8FF] text-[#86198F] font-extrabold text-xs">
+            <div className="flex justify-between px-2.5 py-1.5 bg-[var(--accent-soft)] text-[var(--accent-soft-text)] font-semibold text-xs">
               <span>TOTAL FINAL</span>
-              <span>{fmt(totalFinal)}</span>
+              <span className="tabular-nums">{fmt(totalFinal)}</span>
             </div>
           </div>
         </div>

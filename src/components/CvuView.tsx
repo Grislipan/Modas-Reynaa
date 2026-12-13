@@ -1,5 +1,11 @@
 'use client';
 
+import {
+  BTN_PRIMARY,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+  FIELD_INPUT,
+} from './ui/Primitives';
 import type {
   CvuInputs,
   CvuInterpretation,
@@ -24,11 +30,10 @@ interface CvuViewProps {
 function CvuChartSvg({
   cvu,
   fmt,
-  isDark,
 }: {
   cvu: CvuResult;
   fmt: (v: number) => string;
-  isDark: boolean;
+  isDark?: boolean;
 }) {
   const W = 640;
   const H = 290;
@@ -59,10 +64,6 @@ function CvuChartSvg({
   const yCostEnd = mapY(maxCost);
   const x0 = mapX(0);
   const xEnd = mapX(maxQ);
-
-  const textColor = isDark ? '#D8C7E8' : '#4C365C';
-  const currentDotColor = isDark ? '#C084FC' : '#7E22CE';
-  const eqLabelColor = isDark ? '#FBBF24' : '#B45309';
 
   const gridLines = [0, 1, 2, 3, 4].map((i) => {
     const val = (maxY / 4) * i;
@@ -107,16 +108,14 @@ function CvuChartSvg({
             y1={g.y}
             x2={xEnd}
             y2={g.y}
-            stroke={textColor}
-            strokeOpacity={0.14}
+            stroke="var(--border-subtle)"
             strokeDasharray="4 4"
           />
           <text
             x={pad.left - 10}
             y={g.y + 4}
             textAnchor="end"
-            fill={textColor}
-            fillOpacity={0.78}
+            fill="var(--text-muted)"
             fontSize={10}
             fontWeight={600}
           >
@@ -130,21 +129,21 @@ function CvuChartSvg({
           {(cvu.breakEvenExact as number) > 0 && (
             <polygon
               points={`${x0.toFixed(1)},${yFc.toFixed(1)} ${xPe.toFixed(1)},${yPe.toFixed(1)} ${x0.toFixed(1)},${y0.toFixed(1)}`}
-              fill="#EC4899"
-              fillOpacity={0.12}
+              fill="var(--danger)"
+              fillOpacity={0.1}
             />
           )}
           <polygon
             points={`${xPe.toFixed(1)},${yPe.toFixed(1)} ${xEnd.toFixed(1)},${yRevEnd.toFixed(1)} ${xEnd.toFixed(1)},${yCostEnd.toFixed(1)}`}
-            fill="#10B981"
-            fillOpacity={0.15}
+            fill="var(--success)"
+            fillOpacity={0.14}
           />
         </>
       ) : (
         <polygon
           points={`${x0.toFixed(1)},${yFc.toFixed(1)} ${xEnd.toFixed(1)},${yCostEnd.toFixed(1)} ${xEnd.toFixed(1)},${yRevEnd.toFixed(1)} ${x0.toFixed(1)},${y0.toFixed(1)}`}
-          fill="#EC4899"
-          fillOpacity={0.12}
+          fill="var(--danger)"
+          fillOpacity={0.1}
         />
       )}
 
@@ -153,8 +152,7 @@ function CvuChartSvg({
         y1={pad.top}
         x2={pad.left}
         y2={y0}
-        stroke={textColor}
-        strokeOpacity={0.28}
+        stroke="var(--border-strong)"
         strokeWidth={1.5}
       />
       <line
@@ -162,8 +160,7 @@ function CvuChartSvg({
         y1={y0}
         x2={xEnd}
         y2={y0}
-        stroke={textColor}
-        strokeOpacity={0.28}
+        stroke="var(--border-strong)"
         strokeWidth={1.5}
       />
 
@@ -172,7 +169,7 @@ function CvuChartSvg({
         y1={yFc}
         x2={xEnd}
         y2={yFc}
-        stroke="#A855F7"
+        stroke="var(--info)"
         strokeWidth={2}
         strokeDasharray="6 4"
       />
@@ -181,8 +178,8 @@ function CvuChartSvg({
         y1={yFc}
         x2={xEnd}
         y2={yCostEnd}
-        stroke="#EC4899"
-        strokeWidth={2.75}
+        stroke="var(--danger)"
+        strokeWidth={2.5}
         strokeLinecap="round"
       />
       <line
@@ -190,8 +187,8 @@ function CvuChartSvg({
         y1={y0}
         x2={xEnd}
         y2={yRevEnd}
-        stroke="#10B981"
-        strokeWidth={2.75}
+        stroke="var(--success)"
+        strokeWidth={2.5}
         strokeLinecap="round"
       />
 
@@ -200,7 +197,7 @@ function CvuChartSvg({
         y1={pad.top}
         x2={xCur}
         y2={y0}
-        stroke={currentDotColor}
+        stroke="var(--accent)"
         strokeWidth={2}
         strokeDasharray="5 3"
       />
@@ -208,17 +205,17 @@ function CvuChartSvg({
         cx={xCur}
         cy={yCurRev}
         r={5.5}
-        fill={currentDotColor}
-        stroke="#FFFFFF"
+        fill="var(--accent)"
+        stroke="var(--surface-elevated)"
         strokeWidth={2.5}
       />
       <text
         x={xCur + curOffset}
         y={pad.top + 12}
         textAnchor={curAnchor}
-        fill={currentDotColor}
+        fill="var(--accent)"
         fontSize={11}
-        fontWeight={800}
+        fontWeight={700}
       >
         Hoy: {cvu.currentVolume} pzs
       </text>
@@ -230,18 +227,25 @@ function CvuChartSvg({
             y1={yPe}
             x2={xPe}
             y2={y0}
-            stroke="#F59E0B"
+            stroke="var(--warning)"
             strokeWidth={1.6}
             strokeDasharray="4 3"
           />
-          <circle cx={xPe} cy={yPe} r={6} fill="#F59E0B" stroke="#FFFFFF" strokeWidth={2.5} />
+          <circle
+            cx={xPe}
+            cy={yPe}
+            r={6}
+            fill="var(--warning)"
+            stroke="var(--surface-elevated)"
+            strokeWidth={2.5}
+          />
           <text
             x={xPe + labelOffsetX}
             y={labelY}
             textAnchor={labelAnchor}
-            fill={eqLabelColor}
+            fill="var(--warning)"
             fontSize={11}
-            fontWeight={800}
+            fontWeight={700}
           >
             Equilibrio: {cvu.breakEvenUnits} pzs
           </text>
@@ -254,8 +258,7 @@ function CvuChartSvg({
           x={lbl.x}
           y={H - 16}
           textAnchor="middle"
-          fill={textColor}
-          fillOpacity={0.78}
+          fill="var(--text-muted)"
           fontSize={10}
           fontWeight={600}
         >
@@ -267,10 +270,9 @@ function CvuChartSvg({
         x={(pad.left + xEnd) / 2}
         y={H - 2}
         textAnchor="middle"
-        fill={textColor}
-        fillOpacity={0.65}
+        fill="var(--text-muted)"
         fontSize={10}
-        fontWeight={700}
+        fontWeight={600}
       >
         Cantidad de prendas vendidas al mes (Q)
       </text>
@@ -292,61 +294,53 @@ export function CvuView({
 }: CvuViewProps) {
   return (
     <section className="space-y-6">
-      <div className="p-6 rounded-3xl mr-card flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider mr-badge-brand">
+            <span className="px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-[var(--accent-soft)] text-[var(--accent-soft-text)]">
               Modelo CVU
             </span>
             <span
-              className={`px-3 py-1 rounded-full text-[11px] font-bold ${
+              className={`px-3 py-1 rounded-full text-xs font-medium ${
                 inputs.useRealData
-                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                  : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                  ? 'bg-[var(--success-soft)] text-[var(--success)]'
+                  : 'bg-[var(--warning-soft)] text-[var(--warning)]'
               }`}
             >
               {inputs.useRealData ? 'Sincronizado con tu tienda' : 'Simulación personalizada'}
             </span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+          <h2 className="reyna-display text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
             Costo · Volumen · Utilidad (Explicado Fácil)
           </h2>
-          <p className="text-xs sm:text-sm mr-text-secondary">
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-prose leading-relaxed">
             Ajusta cualquier cifra o carga tus datos reales para conocer tu punto exacto de
             equilibrio.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onSyncReal}
-            className="px-4 py-2.5 min-h-[44px] rounded-2xl mr-btn-primary text-xs sm:text-sm font-bold cursor-pointer"
-          >
+          <button type="button" className={`${BTN_PRIMARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onSyncReal}>
             Cargar Datos Reales
           </button>
-          <button
-            type="button"
-            onClick={onCopyAnalysis}
-            className="px-4 py-2.5 min-h-[44px] rounded-2xl mr-btn-secondary text-xs sm:text-sm font-bold cursor-pointer"
-          >
+          <button type="button" className={`${BTN_SECONDARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onCopyAnalysis}>
             Copiar Análisis
           </button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 p-6 rounded-3xl mr-card space-y-5">
+        <div className="lg:col-span-5 p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-5">
           <div>
-            <h3 className="text-base font-extrabold">1. Tus datos clave</h3>
-            <p className="text-xs mr-text-secondary">
+            <h3 className="text-base font-medium">1. Tus datos clave</h3>
+            <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
               Cambia cualquier número y todo se recalcula al instante.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label htmlFor="cvu-price" className="block text-xs font-bold mr-text-secondary mb-1">
+              <label htmlFor="cvu-price" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                 Precio por pieza (P)
               </label>
               <input
@@ -355,12 +349,13 @@ export function CvuView({
                 min={0}
                 step={5}
                 value={inputs.price}
+                aria-label="Precio por pieza"
+                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                 onChange={(e) => onManualChange({ price: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-bold mr-tabular"
               />
             </div>
             <div>
-              <label htmlFor="cvu-var" className="block text-xs font-bold mr-text-secondary mb-1">
+              <label htmlFor="cvu-var" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                 Costo variable / pza (CVu)
               </label>
               <input
@@ -369,12 +364,13 @@ export function CvuView({
                 min={0}
                 step={5}
                 value={inputs.variableCost}
+                aria-label="Costo variable por pieza"
+                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                 onChange={(e) => onManualChange({ variableCost: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-bold mr-tabular"
               />
             </div>
             <div>
-              <label htmlFor="cvu-fc" className="block text-xs font-bold mr-text-secondary mb-1">
+              <label htmlFor="cvu-fc" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                 Gastos fijos del mes (CF)
               </label>
               <input
@@ -383,12 +379,13 @@ export function CvuView({
                 min={0}
                 step={100}
                 value={inputs.fixedCosts}
+                aria-label="Gastos fijos del mes"
+                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                 onChange={(e) => onManualChange({ fixedCosts: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-bold mr-tabular"
               />
             </div>
             <div>
-              <label htmlFor="cvu-vol" className="block text-xs font-bold mr-text-secondary mb-1">
+              <label htmlFor="cvu-vol" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                 Piezas que vendes hoy (Q)
               </label>
               <input
@@ -397,14 +394,15 @@ export function CvuView({
                 min={0}
                 step={1}
                 value={inputs.currentVolume}
+                aria-label="Piezas vendidas al mes"
+                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                 onChange={(e) => onManualChange({ currentVolume: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-bold mr-tabular"
               />
             </div>
             <div>
               <label
                 htmlFor="cvu-goal"
-                className="block text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-1"
+                className="block text-xs font-semibold text-[var(--success)] mb-1"
               >
                 Utilidad deseada (U)
               </label>
@@ -414,12 +412,13 @@ export function CvuView({
                 min={0}
                 step={500}
                 value={inputs.targetProfit}
+                aria-label="Utilidad deseada"
+                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                 onChange={(e) => onManualChange({ targetProfit: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-extrabold mr-tabular"
               />
             </div>
             <div>
-              <label htmlFor="cvu-tax" className="block text-xs font-bold mr-text-secondary mb-1">
+              <label htmlFor="cvu-tax" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                 Impuestos (% opcional)
               </label>
               <input
@@ -429,41 +428,40 @@ export function CvuView({
                 max={60}
                 step={1}
                 value={inputs.taxRate}
+                aria-label="Tasa de impuestos"
+                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                 onChange={(e) => onManualChange({ taxRate: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-bold mr-tabular"
               />
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl mr-subtle space-y-2 text-xs sm:text-sm">
-            <p className="text-[11px] font-extrabold uppercase tracking-wider mr-text-secondary">
+          <div className="p-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] space-y-2 text-xs sm:text-sm">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Resumen de tu mes (Costeo Variable)
-            </p>
+            </div>
             <div className="flex justify-between">
-              <span className="mr-text-secondary">
+              <span className="text-[var(--text-muted)] tabular-nums">
                 Ventas ({cvu.currentVolume} pzs × {fmt(cvu.price)})
               </span>
-              <span className="font-bold mr-tabular">{fmt(cvu.totalSales)}</span>
+              <span className="font-semibold tabular-nums">{fmt(cvu.totalSales)}</span>
             </div>
-            <div className="flex justify-between text-rose-600 dark:text-rose-400">
+            <div className="flex justify-between text-[var(--danger)]">
               <span>(−) Costo de prendas vendidas</span>
-              <span className="font-bold mr-tabular">-{fmt(cvu.totalVariableCosts)}</span>
+              <span className="font-semibold tabular-nums">-{fmt(cvu.totalVariableCosts)}</span>
             </div>
-            <div className="flex justify-between font-bold border-t border-[var(--border-subtle)] pt-1.5">
+            <div className="flex justify-between font-semibold border-t border-[var(--border-subtle)] pt-1.5">
               <span>(=) Margen de Contribución Total</span>
-              <span className="mr-tabular">{fmt(cvu.totalContributionMargin)}</span>
+              <span className="tabular-nums">{fmt(cvu.totalContributionMargin)}</span>
             </div>
-            <div className="flex justify-between text-rose-600 dark:text-rose-400">
+            <div className="flex justify-between text-[var(--danger)]">
               <span>(−) Gastos fijos del mes</span>
-              <span className="font-bold mr-tabular">-{fmt(cvu.fixedCosts)}</span>
+              <span className="font-semibold tabular-nums">-{fmt(cvu.fixedCosts)}</span>
             </div>
-            <div className="flex justify-between text-base font-extrabold border-t border-[var(--border-subtle)] pt-2">
+            <div className="flex justify-between text-base font-semibold border-t border-[var(--border-subtle)] pt-2">
               <span>(=) Utilidad Operativa</span>
               <span
-                className={`mr-tabular ${
-                  cvu.operatingProfit >= 0
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-rose-600 dark:text-rose-400'
+                className={`tabular-nums ${
+                  cvu.operatingProfit >= 0 ? 'text-[var(--success)]' : 'text-[var(--danger)]'
                 }`}
               >
                 {cvu.operatingProfit >= 0 ? '+' : ''}
@@ -471,9 +469,9 @@ export function CvuView({
               </span>
             </div>
             {cvu.taxRate > 0 && (
-              <div className="flex justify-between text-xs font-bold text-purple-700 dark:text-purple-300">
+              <div className="flex justify-between text-xs font-semibold text-[var(--accent)]">
                 <span>(=) Utilidad Neta (después de impuestos)</span>
-                <span className="mr-tabular">
+                <span className="tabular-nums">
                   {cvu.netProfitAfterTax >= 0 ? '+' : ''}
                   {fmt(cvu.netProfitAfterTax)}
                 </span>
@@ -484,38 +482,40 @@ export function CvuView({
 
         <div className="lg:col-span-7 space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-4 rounded-2xl mr-card">
-              <span className="block text-[11px] font-bold mr-text-secondary">Margen / Pieza</span>
-              <p className="text-xl font-extrabold mt-1 text-fuchsia-700 dark:text-fuchsia-300 mr-tabular">
+            <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)]">
+              <span className="block text-xs font-medium text-[var(--text-muted)]">Margen / Pieza</span>
+              <div className="text-xl font-semibold mt-1 text-[var(--accent)] tabular-nums">
                 {fmt(cvu.mcUnit)}
-              </p>
-              <span className="text-[11px] font-semibold mr-text-secondary">
+              </div>
+              <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
                 {cvu.mcPct.toFixed(1)}% de la venta
               </span>
             </div>
-            <div className="p-4 rounded-2xl mr-card">
-              <span className="block text-[11px] font-bold mr-text-secondary">Equilibrio</span>
-              <p className="text-xl font-extrabold mt-1 mr-tabular">
+            <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)]">
+              <span className="block text-xs font-medium text-[var(--text-muted)]">Equilibrio</span>
+              <div className="text-xl font-semibold mt-1 tabular-nums">
                 {cvu.isViable ? `${cvu.breakEvenUnits} pzs` : 'No viable'}
-              </p>
-              <span className="text-[11px] font-semibold mr-text-secondary">
+              </div>
+              <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
                 {cvu.isViable ? `Ventas: ${fmt(cvu.breakEvenSales ?? 0)}` : 'Sube precio'}
               </span>
             </div>
-            <div className="p-4 rounded-2xl mr-card">
-              <span className="block text-[11px] font-bold mr-text-secondary">Colchón (Seg.)</span>
-              <p
-                className={`text-xl font-extrabold mt-1 mr-tabular ${
+            <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)]">
+              <span className="block text-xs font-medium text-[var(--text-muted)]">
+                Colchón (Seg.)
+              </span>
+              <div
+                className={`text-xl font-semibold mt-1 tabular-nums ${
                   cvu.isViable && (cvu.safetyMarginUnits ?? -1) >= 0
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-rose-600 dark:text-rose-400'
+                    ? 'text-[var(--success)]'
+                    : 'text-[var(--danger)]'
                 }`}
               >
                 {cvu.isViable
                   ? `${(cvu.safetyMarginUnits ?? 0) >= 0 ? '+' : ''}${cvu.safetyMarginUnits} pzs`
                   : 'N/A'}
-              </p>
-              <span className="text-[11px] font-semibold mr-text-secondary">
+              </div>
+              <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
                 {cvu.isViable
                   ? (cvu.safetyMarginExactUnits ?? -1) >= 0
                     ? `${(cvu.safetyMarginPct ?? 0).toFixed(1)}% de colchón`
@@ -523,43 +523,47 @@ export function CvuView({
                   : 'Margen negativo'}
               </span>
             </div>
-            <div className="p-4 rounded-2xl mr-card">
-              <span className="block text-[11px] font-bold mr-text-secondary">Para tu meta</span>
-              <p className="text-xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400 mr-tabular">
+            <div className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)]">
+              <span className="block text-xs font-medium text-[var(--text-muted)]">Para tu meta</span>
+              <div className="text-xl font-semibold mt-1 text-[var(--success)] tabular-nums">
                 {cvu.isViable ? `${cvu.goalUnits} pzs` : 'No viable'}
-              </p>
-              <span className="text-[11px] font-semibold mr-text-secondary">
+              </div>
+              <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
                 {cvu.isViable ? `Ventas: ${fmt(cvu.goalSales ?? 0)}` : 'Ajusta margen'}
               </span>
             </div>
           </div>
 
-          <div className="p-5 rounded-3xl mr-card space-y-3">
+          <div className="p-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm sm:text-base font-extrabold">
+                <h3 className="text-sm sm:text-base font-medium">
                   Mapa visual de ganancias y pérdidas
                 </h3>
-                <p className="text-xs mr-text-secondary">
+                <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
                   Donde se cruzan las líneas es tu punto exacto de equilibrio.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Ingresos
+              <div className="flex flex-wrap items-center gap-3 text-xs font-medium">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-0.5 bg-[var(--success)]" aria-hidden="true" />
+                  <span>Ingresos</span>
                 </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-pink-500" /> Costos Totales
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-0.5 bg-[var(--danger)]" aria-hidden="true" />
+                  <span>Costos Totales</span>
                 </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-purple-500" /> Fijos
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-0.5 bg-[var(--info)]" aria-hidden="true" />
+                  <span>Fijos</span>
                 </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-purple-700 dark:bg-purple-400" /> Hoy
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-0.5 bg-[var(--accent)]" aria-hidden="true" />
+                  <span>Hoy</span>
                 </span>
               </div>
             </div>
-            <div className="w-full overflow-hidden rounded-2xl mr-subtle p-2">
+            <div className="w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] p-2">
               <CvuChartSvg cvu={cvu} fmt={fmt} isDark={theme === 'dark'} />
             </div>
           </div>
@@ -567,23 +571,23 @@ export function CvuView({
       </div>
 
       {/* Interpretación Paso a Paso */}
-      <div className="p-6 rounded-3xl mr-card space-y-5">
+      <div className="p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="text-xs font-extrabold uppercase tracking-wider text-fuchsia-700 dark:text-fuchsia-300">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
               Lectura directa y sin enredos
             </span>
-            <h3 className="text-lg sm:text-xl font-extrabold mt-0.5">
+            <h3 className="text-lg sm:text-xl font-bold mt-0.5">
               2. ¿Qué significan exactamente tus números?
             </h3>
           </div>
           <span
-            className={`px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider text-white ${
+            className={`px-3.5 py-1 rounded-full text-xs font-semibold uppercase tracking-wider ${
               interpretations.statusTone === 'emerald'
-                ? 'bg-emerald-600'
+                ? 'bg-[var(--success)] text-[var(--success-foreground)]'
                 : interpretations.statusTone === 'amber'
-                ? 'bg-amber-500'
-                : 'bg-rose-600'
+                ? 'bg-[var(--warning)] text-[var(--warning-foreground)]'
+                : 'bg-[var(--danger)] text-[var(--danger-foreground)]'
             }`}
           >
             {interpretations.statusLabel}
@@ -591,37 +595,42 @@ export function CvuView({
         </div>
 
         <div
-          className={`p-5 rounded-2xl border text-sm sm:text-base leading-relaxed ${
+          className={`p-4 sm:p-5 rounded-lg border text-sm sm:text-base leading-relaxed ${
             interpretations.bannerTone === 'emerald'
-              ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100'
+              ? 'bg-[var(--success-soft)] border-[var(--success)]/30 text-[var(--success)]'
               : interpretations.bannerTone === 'amber'
-              ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-950 dark:text-amber-100'
-              : 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800 text-rose-950 dark:text-rose-100'
+              ? 'bg-[var(--warning-soft)] border-[var(--warning)]/30 text-[var(--warning)]'
+              : 'bg-[var(--danger-soft)] border-[var(--danger)]/30 text-[var(--danger)]'
           }`}
         >
-          {interpretations.bannerText}
+          <p className="max-w-prose leading-relaxed tabular-nums">{interpretations.bannerText}</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {interpretations.cards.map((c) => (
-            <div key={c.badge} className="p-4 sm:p-5 rounded-2xl mr-subtle space-y-1.5">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-fuchsia-700 dark:text-fuchsia-300">
+            <div
+              key={c.badge}
+              className="p-4 sm:p-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] space-y-1.5"
+            >
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
                 {c.badge}
               </span>
-              <h4 className="text-sm sm:text-base font-extrabold">{c.title}</h4>
-              <p className="text-xs sm:text-sm mr-text-secondary leading-relaxed">{c.body}</p>
+              <h4 className="text-sm sm:text-base font-semibold">{c.title}</h4>
+              <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-prose leading-relaxed">
+                {c.body}
+              </p>
             </div>
           ))}
         </div>
       </div>
 
       {/* Escenarios de Sensibilidad */}
-      <div className="p-6 rounded-3xl mr-card space-y-4">
+      <div className="p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-4">
         <div>
-          <h3 className="text-base sm:text-lg font-extrabold">
+          <h3 className="text-base sm:text-lg font-medium">
             3. ¿Qué palanca te conviene mover primero?
           </h3>
-          <p className="text-xs sm:text-sm mr-text-secondary">
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-prose leading-relaxed">
             Comparamos 4 decisiones concretas sobre tus datos actuales.
           </p>
         </div>
@@ -629,29 +638,31 @@ export function CvuView({
           {scenarios.map((sc) => (
             <div
               key={sc.key}
-              className={`p-4 rounded-2xl border flex flex-col justify-between gap-3 ${
+              className={`p-4 rounded-lg border flex flex-col justify-between gap-3 ${
                 sc.isBest
-                  ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700'
-                  : 'mr-subtle'
+                  ? 'bg-[var(--success-soft)]/60 border-[var(--success)]/50'
+                  : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)]'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-extrabold">{sc.label}</span>
+                  <span className="text-xs font-semibold">{sc.label}</span>
                   {sc.isBest && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">
-                      Top
+                    <span className="text-xs font-semibold text-[var(--success)] uppercase tracking-wider">
+                      Recomendado
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] mr-text-secondary mt-0.5">{sc.desc}</p>
+                <p className="text-xs text-[var(--text-muted)] mt-1 max-w-prose leading-relaxed">
+                  {sc.desc}
+                </p>
               </div>
               <div className="pt-2 border-t border-[var(--border-subtle)] text-xs space-y-1">
                 <div className="flex justify-between">
-                  <span className="mr-text-secondary">Mejora utilidad:</span>
+                  <span className="text-[var(--text-muted)]">Mejora utilidad:</span>
                   <span
-                    className={`font-extrabold mr-tabular ${
-                      sc.delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'
+                    className={`font-semibold tabular-nums ${
+                      sc.delta >= 0 ? 'text-[var(--success)]' : 'text-[var(--danger)]'
                     }`}
                   >
                     {sc.delta >= 0 ? '+' : ''}
@@ -659,16 +670,16 @@ export function CvuView({
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="mr-text-secondary">Nuevo equilibrio:</span>
-                  <span className="font-bold text-fuchsia-700 dark:text-fuchsia-300 mr-tabular">
+                  <span className="text-[var(--text-muted)]">Nuevo equilibrio:</span>
+                  <span className="font-semibold text-[var(--accent)] tabular-nums">
                     {sc.res.isViable ? `${sc.res.breakEvenUnits} pzs` : 'No viable'}
                   </span>
                 </div>
               </div>
               <button
                 type="button"
+                className={`${BTN_SECONDARY_SM} w-full hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                 onClick={() => onApplyScenario(sc.key)}
-                className="w-full py-2 min-h-[40px] rounded-xl mr-btn-secondary text-[11px] font-bold cursor-pointer"
               >
                 Probar este escenario
               </button>

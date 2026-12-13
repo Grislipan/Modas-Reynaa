@@ -25,6 +25,7 @@ import {
 } from './Modals';
 import { OrderFormView } from './OrderFormView';
 import { ToolsView } from './ToolsView';
+import { BTN_GHOST_SM, BTN_SECONDARY_SM } from './ui/Primitives';
 import { useModasReyna } from '@/hooks/useModasReyna';
 import { getSyncStatusLabel } from '@/lib/ui-helpers';
 import type { AppTab } from '@/types/modas-reyna';
@@ -123,22 +124,31 @@ export function ModasReynaApp() {
     ? app.summary.enrichedLots.find((l) => l.id === barcodeLabelLotId) ?? null
     : null;
 
+  const syncDotClass =
+    app.sync.status === 'synced'
+      ? 'bg-[var(--success)]'
+      : app.sync.status === 'syncing' || app.sync.status === 'pending'
+      ? 'bg-[var(--warning)] animate-pulse motion-reduce:animate-none'
+      : app.sync.status === 'error'
+      ? 'bg-[var(--danger)]'
+      : 'bg-[var(--text-muted)]';
+
   return (
     <>
       {/* Notificaciones Toast */}
       <div
         aria-live="polite"
-        className="no-print fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"
+        className="no-print fixed reyna-toast-stack z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"
       >
         {app.toasts.map((t) => (
           <div
             key={t.id}
-            className={`mr-animate-toast pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2.5 border ${
+            className={`reyna-animate-toast pointer-events-auto px-4 py-3 rounded-xl shadow-[var(--shadow-md)] text-xs sm:text-sm font-medium flex items-center gap-2.5 border ${
               t.type === 'success'
-                ? 'bg-emerald-600 text-white border-emerald-500'
+                ? 'bg-[var(--success)] text-[var(--success-foreground)] border-[var(--success)]'
                 : t.type === 'error'
-                ? 'bg-rose-600 text-white border-rose-500'
-                : 'bg-purple-950 text-fuchsia-50 border-purple-800 dark:bg-fuchsia-100 dark:text-purple-950 dark:border-fuchsia-200'
+                ? 'bg-[var(--danger)] text-[var(--danger-foreground)] border-[var(--danger)]'
+                : 'bg-[var(--text-primary)] text-[var(--surface-0)] border-[var(--border-strong)]'
             }`}
           >
             <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -147,25 +157,25 @@ export function ModasReynaApp() {
         ))}
       </div>
 
-      {/* Encabezado Sticky Boutique */}
-      <header className="no-print sticky top-0 z-30 backdrop-blur-xl border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/90">
+      {/* Encabezado Sticky Editorial */}
+      <header className="no-print sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--surface-0)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl mr-brand-gradient text-white flex items-center justify-center shadow-md shadow-fuchsia-500/25 shrink-0">
-              <ShoppingBag className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-lg bg-[var(--accent)] text-[var(--accent-foreground)] border border-[var(--accent)] flex items-center justify-center shrink-0">
+              <ShoppingBag className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <h1 className="mr-wordmark text-lg sm:text-xl font-bold tracking-tight truncate">
+              <h1 className="reyna-display text-lg sm:text-xl font-bold text-[var(--text-primary)] truncate">
                 Modas Reyna
               </h1>
-              <p className="text-[11px] sm:text-xs mr-text-secondary truncate">
+              <p className="text-xs text-[var(--text-muted)] truncate">
                 Control boutique, contabilidad y ROI
               </p>
             </div>
           </div>
 
           <nav
-            className="hidden lg:flex items-center gap-1 p-1.5 rounded-2xl mr-subtle"
+            className="hidden lg:flex items-center gap-1 p-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)]"
             aria-label="Navegación principal"
           >
             {(
@@ -178,12 +188,13 @@ export function ModasReynaApp() {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => navigateTab(tab.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                aria-current={activeTab === tab.id ? 'page' : undefined}
+                className={
                   activeTab === tab.id
-                    ? 'bg-[var(--bg-surface)] text-fuchsia-700 dark:text-fuchsia-300 shadow-sm'
-                    : 'mr-text-secondary hover:text-[var(--text-primary)]'
-                }`}
+                    ? `${BTN_SECONDARY_SM} bg-[var(--surface-elevated)] text-[var(--accent)] border-[var(--border-strong)] shadow-[var(--shadow-sm)]`
+                    : BTN_GHOST_SM
+                }
+                onClick={() => navigateTab(tab.id)}
               >
                 {tab.label}
               </button>
@@ -191,15 +202,16 @@ export function ModasReynaApp() {
 
             <button
               type="button"
-              onClick={() => navigateTab('tools')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+              aria-current={activeTab === 'tools' ? 'page' : undefined}
+              className={
                 activeTab === 'tools'
-                  ? 'bg-[var(--bg-surface)] text-fuchsia-700 dark:text-fuchsia-300 shadow-sm'
-                  : 'mr-text-secondary hover:text-[var(--text-primary)]'
-              }`}
+                  ? `${BTN_SECONDARY_SM} bg-[var(--surface-elevated)] text-[var(--accent)] border-[var(--border-strong)] shadow-[var(--shadow-sm)]`
+                  : BTN_GHOST_SM
+              }
+              onClick={() => navigateTab('tools')}
             >
-              Herramientas
-              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold mr-brand-gradient text-white">
+              <span>Herramientas</span>
+              <span className="px-1.5 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-[var(--accent-soft)] text-[var(--accent-soft-text)]">
                 {app.pendingIdeasCount}
               </span>
             </button>
@@ -208,65 +220,52 @@ export function ModasReynaApp() {
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setSheetsOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[40px] rounded-xl mr-btn-secondary text-xs font-bold cursor-pointer"
               title="Conectar o sincronizar con Google Sheets"
               aria-label="Estado de conexión con Google Sheets"
+              className={`${BTN_SECONDARY_SM} min-h-[40px] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onClick={() => setSheetsOpen(true)}
             >
-              <span
-                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                  app.sync.status === 'synced'
-                    ? 'bg-emerald-500'
-                    : app.sync.status === 'syncing' || app.sync.status === 'pending'
-                    ? 'bg-amber-500 animate-pulse'
-                    : app.sync.status === 'error'
-                    ? 'bg-rose-500'
-                    : 'bg-purple-400 dark:bg-purple-500'
-                }`}
-              />
+              <span className={`w-2 h-2 rounded-full shrink-0 ${syncDotClass}`} aria-hidden="true" />
               <span className="hidden sm:inline">{getSyncStatusLabel(app.sync.status)}</span>
               <span className="sm:hidden">Sheets</span>
             </button>
 
             <button
               type="button"
-              onClick={app.copyMonthlySummary}
               title="Copiar resumen del mes"
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl mr-btn-secondary text-xs font-bold cursor-pointer"
+              className={`${BTN_SECONDARY_SM.replace('inline-flex', 'hidden md:inline-flex')} min-h-[40px] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onClick={app.copyMonthlySummary}
             >
-              <ClipboardCopy
-                className="w-4 h-4 text-fuchsia-600 dark:text-fuchsia-400"
-                aria-hidden="true"
-              />
-              Resumen
+              <ClipboardCopy className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
+              <span>Resumen</span>
             </button>
 
             <button
               type="button"
-              onClick={app.toggleTheme}
-              className="p-2.5 min-w-[40px] min-h-[40px] rounded-xl mr-btn-secondary flex items-center justify-center cursor-pointer"
               title={
                 app.state.settings.theme === 'dark'
-                  ? 'Cambiar a modo blanco'
+                  ? 'Cambiar a modo claro'
                   : 'Cambiar a modo oscuro'
               }
               aria-label={
                 app.state.settings.theme === 'dark'
-                  ? 'Cambiar a modo blanco'
+                  ? 'Cambiar a modo claro'
                   : 'Cambiar a modo oscuro'
               }
+              className={`${BTN_SECONDARY_SM} min-w-[40px] min-h-[40px] px-2.5 hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onClick={app.toggleTheme}
             >
               {app.state.settings.theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-fuchsia-300" aria-hidden="true" />
+                <Sun className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
               ) : (
-                <Moon className="w-4 h-4 text-purple-700" aria-hidden="true" />
+                <Moon className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
               )}
             </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-3 sm:px-6 pt-5 sm:pt-6 mr-main-safe space-y-6">
+      <main className="max-w-6xl mx-auto px-3 sm:px-6 pt-5 sm:pt-6 reyna-main-safe space-y-6">
         {activeTab === 'orders' && (
           <OrderFormView
             lots={app.summary.enrichedLots}
@@ -344,7 +343,7 @@ export function ModasReynaApp() {
 
       {/* Barra inferior móvil (4 pestañas con safe area) */}
       <nav
-        className="no-print lg:hidden fixed bottom-2 inset-x-3 z-40 mr-card backdrop-blur-xl rounded-3xl p-1.5 mr-safe-bottom grid grid-cols-4 gap-1"
+        className="no-print lg:hidden fixed bottom-2 inset-x-3 z-40 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] shadow-[var(--shadow-md)] p-1.5 reyna-safe-bottom grid grid-cols-4 gap-1"
         aria-label="Navegación móvil"
       >
         {(
@@ -354,19 +353,25 @@ export function ModasReynaApp() {
             { id: 'accounting', label: 'Contabilidad', Icon: FileText },
             { id: 'tools', label: 'Herramientas', Icon: Wrench },
           ] as const
-        ).map(({ id, label, Icon }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => navigateTab(id)}
-            className={`flex flex-col items-center justify-center min-h-[48px] py-1.5 px-1 rounded-2xl text-[10px] font-bold transition cursor-pointer whitespace-nowrap ${
-              activeTab === id ? 'mr-badge-brand' : 'mr-text-secondary'
-            }`}
-          >
-            <Icon className="w-4 h-4 mb-0.5" aria-hidden="true" />
-            {label}
-          </button>
-        ))}
+        ).map(({ id, label, Icon }) => {
+          const isCurrent = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-current={isCurrent ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center min-h-[48px] py-1.5 px-1 rounded-lg text-xs font-medium cursor-pointer whitespace-nowrap transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--surface-1)] disabled:opacity-50 disabled:cursor-not-allowed ${
+                isCurrent
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent-soft-text)] hover:bg-[var(--accent-soft)] active:bg-[var(--accent-soft)]'
+                  : 'text-[var(--text-muted)] hover:bg-[var(--interactive)] hover:text-[var(--text-primary)] active:bg-[var(--interactive)]'
+              }`}
+              onClick={() => navigateTab(id)}
+            >
+              <Icon className="w-4 h-4 mb-0.5" aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          );
+        })}
       </nav>
 
       {/* Modales */}

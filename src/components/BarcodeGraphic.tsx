@@ -37,7 +37,7 @@ export function BarcodeGraphic({
 
   return (
     <div
-      className={`inline-flex flex-col items-center justify-center bg-white text-black px-3 py-2 rounded-xl border border-purple-200/80 ${className}`}
+      className={`inline-flex flex-col items-center justify-center bg-[var(--surface-print)] text-[var(--ink-print)] px-3 py-2 rounded-lg border border-[var(--border-subtle)] ${className}`}
     >
       <svg
         id={id}
@@ -48,7 +48,7 @@ export function BarcodeGraphic({
         aria-label={`Código de barras ${text}`}
         shapeRendering="crispEdges"
       >
-        <rect x={0} y={0} width={totalWidth} height={height} fill="#FFFFFF" />
+        <rect x={0} y={0} width={totalWidth} height={height} fill="var(--surface-print)" />
         {rects.map((b, idx) => (
           <rect
             key={idx}
@@ -56,11 +56,11 @@ export function BarcodeGraphic({
             y={2}
             width={b.w}
             height={height - 4}
-            fill="#000000"
+            fill="var(--ink-print)"
           />
         ))}
       </svg>
-      <span className="text-[11px] font-mono font-bold tracking-[0.18em] text-black mt-1 select-all">
+      <span className="text-xs font-mono font-semibold tracking-wider text-[var(--ink-print)] mt-1 select-all">
         {text}
       </span>
     </div>

@@ -3,6 +3,17 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw, ScanBarcode, X } from 'lucide-react';
 import { BarcodeGraphic } from './BarcodeGraphic';
+import {
+  BTN_DANGER_SM,
+  BTN_GHOST_SM,
+  BTN_PRIMARY,
+  BTN_PRIMARY_SM,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+  FIELD_INPUT,
+  FIELD_SELECT,
+  ModalShell,
+} from './ui/Primitives';
 import { generateLotBarcode } from '@/lib/barcode';
 import { CATEGORIES, PAYMENT_METHODS, todayIso } from '@/lib/domain';
 import { getSyncStatusLabel } from '@/lib/ui-helpers';
@@ -77,207 +88,197 @@ export function LotModal({
   const roi = unitCost > 0 ? (unitProfit / unitCost) * 100 : 0;
 
   return (
-    <div
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="lot-modal-title"
-      className="fixed inset-0 z-50 bg-purple-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
-    >
-      <div className="w-full sm:max-w-lg max-h-[92dvh] overflow-y-auto mr-scroll rounded-t-3xl sm:rounded-3xl mr-card mr-animate-modal">
-        <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between sticky top-0 bg-[var(--bg-surface)] z-10">
-          <h3 id="lot-modal-title" className="text-lg font-extrabold">
-            {form.id ? 'Editar Lote de Ropa' : 'Registrar Nuevo Lote'}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar modal"
-            className="p-2 rounded-xl mr-text-secondary hover:bg-[var(--bg-subtle)] cursor-pointer"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
+    <ModalShell open={open} onClose={onClose} titleId="lot-modal-title" maxWidthClass="sm:max-w-lg">
+      <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between sticky top-0 bg-[var(--surface-1)] z-10">
+        <h3 id="lot-modal-title" className="reyna-display text-xl font-bold">
+          {form.id ? 'Editar Lote de Ropa' : 'Registrar Nuevo Lote'}
+        </h3>
+        <button
+          type="button"
+          aria-label="Cerrar modal"
+          className={`${BTN_GHOST_SM} px-2 hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+          onClick={onClose}
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit(form);
+          onClose();
+        }}
+        className="p-6 space-y-4"
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="sm:col-span-2">
+            <label htmlFor="lot-name" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+              Nombre del lote
+            </label>
+            <input
+              id="lot-name"
+              type="text"
+              required
+              value={form.name}
+              aria-label="Nombre del lote"
+              placeholder="Ej. Blusas de Lino Verano"
+              className={`${FIELD_INPUT} font-medium hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+            />
+          </div>
+          <div>
+            <label htmlFor="lot-cat" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+              Categoría
+            </label>
+            <select
+              id="lot-cat"
+              value={form.category}
+              aria-label="Categoría del lote"
+              className={`${FIELD_SELECT} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onChange={(e) => setForm({ ...form, category: e.target.value as CategoryId })}
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onSubmit(form);
-            onClose();
-          }}
-          className="p-6 space-y-4"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="sm:col-span-2">
-              <label htmlFor="lot-name" className="block text-xs font-bold mr-text-secondary mb-1">
-                Nombre del lote
-              </label>
-              <input
-                id="lot-name"
-                type="text"
-                required
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="Ej. Blusas de Lino Verano"
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-semibold"
-              />
-            </div>
-            <div>
-              <label htmlFor="lot-cat" className="block text-xs font-bold mr-text-secondary mb-1">
-                Categoría
-              </label>
-              <select
-                id="lot-cat"
-                value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value as CategoryId })}
-                className="w-full px-3 py-2.5 rounded-xl mr-input text-sm font-semibold"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="lot-date" className="block text-xs font-bold mr-text-secondary mb-1">
-                Fecha compra
-              </label>
-              <input
-                id="lot-date"
-                type="date"
-                required
-                value={form.date}
-                onChange={(e) => setForm({ ...form, date: e.target.value })}
-                className="w-full px-3 py-2.5 rounded-xl mr-input text-sm font-semibold"
-              />
-            </div>
-            <div>
-              <label htmlFor="lot-total" className="block text-xs font-bold mr-text-secondary mb-1">
-                Total piezas
-              </label>
-              <input
-                id="lot-total"
-                type="number"
-                min={1}
-                required
-                value={form.totalPieces}
-                onChange={(e) => setForm({ ...form, totalPieces: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-bold mr-tabular"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="lot-cost" className="block text-xs font-bold mr-text-secondary mb-1">
-                Costo del lote ($)
-              </label>
-              <input
-                id="lot-cost"
-                type="number"
-                min={0}
-                step={10}
-                required
-                value={form.lotCost}
-                onChange={(e) => setForm({ ...form, lotCost: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-bold mr-tabular"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="lot-price"
-                className="block text-xs font-bold text-fuchsia-700 dark:text-fuchsia-300 mb-1"
-              >
-                Precio venta / pza ($)
-              </label>
-              <input
-                id="lot-price"
-                type="number"
-                min={0}
-                step={5}
-                required
-                value={form.salePrice}
-                onChange={(e) => setForm({ ...form, salePrice: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-extrabold mr-tabular border-fuchsia-300 dark:border-fuchsia-700"
-              />
-            </div>
-          </div>
-
-          {/* Apartado Código de barras */}
-          <div className="p-3.5 rounded-2xl mr-subtle space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <label
-                htmlFor="lot-barcode"
-                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-fuchsia-700 dark:text-fuchsia-300"
-              >
-                <ScanBarcode className="w-4 h-4" aria-hidden="true" />
-                Código de barras
-              </label>
-              <button
-                type="button"
-                onClick={() => setForm({ ...form, barcode: generateLotBarcode() })}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg mr-btn-secondary text-[11px] font-bold cursor-pointer"
-              >
-                <RefreshCw className="w-3 h-3" aria-hidden="true" />
-                Regenerar
-              </button>
-            </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="lot-date" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+              Fecha compra
+            </label>
             <input
-              id="lot-barcode"
-              type="text"
-              value={form.barcode}
-              onChange={(e) => setForm({ ...form, barcode: e.target.value })}
-              placeholder="MR-123456"
-              className="w-full px-3 py-2 rounded-xl mr-input text-xs sm:text-sm font-mono font-bold"
+              id="lot-date"
+              type="date"
+              required
+              value={form.date}
+              aria-label="Fecha de compra"
+              className={`${FIELD_INPUT} tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onChange={(e) => setForm({ ...form, date: e.target.value })}
             />
-            <div className="flex justify-center">
-              <BarcodeGraphic value={form.barcode || 'MR-000001'} height={44} />
-            </div>
           </div>
-
-          <div className="p-3.5 rounded-2xl mr-subtle grid grid-cols-3 gap-2 text-center">
-            <div>
-              <span className="block text-[10px] font-semibold mr-text-secondary">Costo / pza</span>
-              <span className="text-sm font-extrabold mr-tabular">{fmt(unitCost)}</span>
-            </div>
-            <div>
-              <span className="block text-[10px] font-semibold mr-text-secondary">Ganas / pza</span>
-              <span className="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 mr-tabular">
-                {fmt(unitProfit)}
-              </span>
-            </div>
-            <div>
-              <span className="block text-[10px] font-semibold mr-text-secondary">ROI / pza</span>
-              <span className="text-sm font-extrabold text-fuchsia-700 dark:text-fuchsia-300 mr-tabular">
-                {roi.toFixed(0)}%
-              </span>
-            </div>
+          <div>
+            <label htmlFor="lot-total" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+              Total piezas
+            </label>
+            <input
+              id="lot-total"
+              type="number"
+              min={1}
+              required
+              value={form.totalPieces}
+              aria-label="Total de piezas"
+              className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onChange={(e) => setForm({ ...form, totalPieces: Number(e.target.value) })}
+            />
           </div>
+        </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="lot-cost" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+              Costo del lote ($)
+            </label>
+            <input
+              id="lot-cost"
+              type="number"
+              min={0}
+              step={10}
+              required
+              value={form.lotCost}
+              aria-label="Costo del lote"
+              className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onChange={(e) => setForm({ ...form, lotCost: Number(e.target.value) })}
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="lot-price"
+              className="block text-xs font-semibold text-[var(--accent)] mb-1"
+            >
+              Precio venta / pza ($)
+            </label>
+            <input
+              id="lot-price"
+              type="number"
+              min={0}
+              step={5}
+              required
+              value={form.salePrice}
+              aria-label="Precio de venta por pieza"
+              className={`${FIELD_INPUT} font-semibold text-right tabular-nums border-[var(--accent)] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onChange={(e) => setForm({ ...form, salePrice: Number(e.target.value) })}
+            />
+          </div>
+        </div>
+
+        {/* Apartado Código de barras */}
+        <div className="p-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="lot-barcode"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)]"
+            >
+              <ScanBarcode className="w-4 h-4" aria-hidden="true" />
+              <span>Código de barras</span>
+            </label>
             <button
               type="button"
-              onClick={onClose}
-              className="px-4 py-2.5 rounded-xl mr-btn-secondary text-sm font-bold cursor-pointer"
+              className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onClick={() => setForm({ ...form, barcode: generateLotBarcode() })}
             >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2.5 rounded-xl mr-btn-primary text-sm font-bold cursor-pointer"
-            >
-              Guardar Lote
+              <RefreshCw className="w-3 h-3" aria-hidden="true" />
+              <span>Regenerar</span>
             </button>
           </div>
-        </form>
-      </div>
-    </div>
+          <input
+            id="lot-barcode"
+            type="text"
+            value={form.barcode}
+            aria-label="Código de barras del lote"
+            placeholder="MR-123456"
+            className={`${FIELD_INPUT} text-xs sm:text-sm font-mono font-semibold hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+            onChange={(e) => setForm({ ...form, barcode: e.target.value })}
+          />
+          <div className="flex justify-center">
+            <BarcodeGraphic value={form.barcode || 'MR-000001'} height={44} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 divide-x divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-lg bg-[var(--surface-elevated)] py-3 text-center">
+          <div className="px-2">
+            <span className="block text-xs font-medium text-[var(--text-muted)]">Costo / pza</span>
+            <span className="text-sm font-semibold tabular-nums">{fmt(unitCost)}</span>
+          </div>
+          <div className="px-2">
+            <span className="block text-xs font-medium text-[var(--text-muted)]">Ganas / pza</span>
+            <span className="text-sm font-semibold text-[var(--success)] tabular-nums">
+              {fmt(unitProfit)}
+            </span>
+          </div>
+          <div className="px-2">
+            <span className="block text-xs font-medium text-[var(--text-muted)]">ROI / pza</span>
+            <span className="text-sm font-semibold text-[var(--accent)] tabular-nums">
+              {roi.toFixed(0)}%
+            </span>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 pt-2">
+          <button type="button" className={`${BTN_SECONDARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="submit" className={`${BTN_PRIMARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}>
+            Guardar Lote
+          </button>
+        </div>
+      </form>
+    </ModalShell>
   );
 }
 
@@ -330,175 +331,164 @@ export function SaleModal({
   const profit = qty * (price - (selectedLot ? selectedLot.unitCost : 0));
 
   return (
-    <div
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="sale-modal-title"
-      className="fixed inset-0 z-50 bg-purple-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
-    >
-      <div className="w-full sm:max-w-md max-h-[92dvh] overflow-y-auto mr-scroll rounded-t-3xl sm:rounded-3xl mr-card mr-animate-modal">
-        <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between sticky top-0 bg-[var(--bg-surface)] z-10">
-          <h3 id="sale-modal-title" className="text-lg font-extrabold">
-            Registrar Venta Detallada
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar modal"
-            className="p-2 rounded-xl mr-text-secondary hover:bg-[var(--bg-subtle)] cursor-pointer"
+    <ModalShell open={open} onClose={onClose} titleId="sale-modal-title" maxWidthClass="sm:max-w-md">
+      <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between sticky top-0 bg-[var(--surface-1)] z-10">
+        <h3 id="sale-modal-title" className="text-lg font-medium">
+          Registrar Venta Detallada
+        </h3>
+        <button
+          type="button"
+          aria-label="Cerrar modal"
+          className={`${BTN_GHOST_SM} px-2 hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+          onClick={onClose}
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (onSubmit(form)) onClose();
+        }}
+        className="p-6 space-y-4"
+      >
+        <div>
+          <label htmlFor="sale-lot" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+            Prenda / Lote
+          </label>
+          <select
+            id="sale-lot"
+            required
+            value={form.lotId}
+            aria-label="Seleccionar prenda o lote"
+            className={`${FIELD_SELECT} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+            onChange={(e) => {
+              const nextLot = lots.find((l) => l.id === e.target.value);
+              setForm({
+                ...form,
+                lotId: e.target.value,
+                unitPrice: nextLot ? nextLot.salePrice : form.unitPrice,
+              });
+            }}
           >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
+            {lots.map((lot) => (
+              <option key={lot.id} value={lot.id}>
+                {lot.name} (Quedan {lot.remainingPieces})
+              </option>
+            ))}
+          </select>
         </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (onSubmit(form)) onClose();
-          }}
-          className="p-6 space-y-4"
-        >
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="sale-lot" className="block text-xs font-bold mr-text-secondary mb-1">
-              Prenda / Lote
+            <label htmlFor="sale-qty" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+              Cantidad
+            </label>
+            <input
+              id="sale-qty"
+              type="number"
+              min={1}
+              required
+              value={form.quantity}
+              aria-label="Cantidad vendida"
+              className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })}
+            />
+          </div>
+          <div>
+            <label htmlFor="sale-price" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+              Precio por pieza ($)
+            </label>
+            <input
+              id="sale-price"
+              type="number"
+              min={0}
+              step={5}
+              required
+              value={form.unitPrice}
+              aria-label="Precio por pieza"
+              className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onChange={(e) => setForm({ ...form, unitPrice: Number(e.target.value) })}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="sale-pm" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+              Método de pago
             </label>
             <select
-              id="sale-lot"
-              required
-              value={form.lotId}
-              onChange={(e) => {
-                const nextLot = lots.find((l) => l.id === e.target.value);
-                setForm({
-                  ...form,
-                  lotId: e.target.value,
-                  unitPrice: nextLot ? nextLot.salePrice : form.unitPrice,
-                });
-              }}
-              className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-semibold"
+              id="sale-pm"
+              value={form.paymentMethod}
+              aria-label="Método de pago"
+              className={`${FIELD_SELECT} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onChange={(e) =>
+                setForm({ ...form, paymentMethod: e.target.value as PaymentMethod })
+              }
             >
-              {lots.map((lot) => (
-                <option key={lot.id} value={lot.id}>
-                  {lot.name} (Quedan {lot.remainingPieces})
+              {PAYMENT_METHODS.map((pm) => (
+                <option key={pm} value={pm}>
+                  {pm}
                 </option>
               ))}
             </select>
           </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="sale-qty" className="block text-xs font-bold mr-text-secondary mb-1">
-                Cantidad
-              </label>
-              <input
-                id="sale-qty"
-                type="number"
-                min={1}
-                required
-                value={form.quantity}
-                onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-bold mr-tabular"
-              />
-            </div>
-            <div>
-              <label htmlFor="sale-price" className="block text-xs font-bold mr-text-secondary mb-1">
-                Precio por pieza ($)
-              </label>
-              <input
-                id="sale-price"
-                type="number"
-                min={0}
-                step={5}
-                required
-                value={form.unitPrice}
-                onChange={(e) => setForm({ ...form, unitPrice: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm font-bold mr-tabular"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="sale-pm" className="block text-xs font-bold mr-text-secondary mb-1">
-                Método de pago
-              </label>
-              <select
-                id="sale-pm"
-                value={form.paymentMethod}
-                onChange={(e) =>
-                  setForm({ ...form, paymentMethod: e.target.value as PaymentMethod })
-                }
-                className="w-full px-3 py-2.5 rounded-xl mr-input text-sm font-semibold"
-              >
-                {PAYMENT_METHODS.map((pm) => (
-                  <option key={pm} value={pm}>
-                    {pm}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="sale-date" className="block text-xs font-bold mr-text-secondary mb-1">
-                Fecha
-              </label>
-              <input
-                id="sale-date"
-                type="date"
-                required
-                value={form.date}
-                onChange={(e) => setForm({ ...form, date: e.target.value })}
-                className="w-full px-3 py-2.5 rounded-xl mr-input text-sm font-semibold"
-              />
-            </div>
-          </div>
-
           <div>
-            <label htmlFor="sale-notes" className="block text-xs font-bold mr-text-secondary mb-1">
-              Nota (opcional)
+            <label htmlFor="sale-date" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+              Fecha
             </label>
             <input
-              id="sale-notes"
-              type="text"
-              value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              placeholder="Ej. Clienta frecuente o pedido Instagram"
-              className="w-full px-3.5 py-2.5 rounded-xl mr-input text-sm"
+              id="sale-date"
+              type="date"
+              required
+              value={form.date}
+              aria-label="Fecha de la venta"
+              className={`${FIELD_INPUT} tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onChange={(e) => setForm({ ...form, date: e.target.value })}
             />
           </div>
+        </div>
 
-          <div className="p-3.5 rounded-2xl mr-subtle flex items-center justify-between text-xs">
-            <div>
-              <span className="block mr-text-secondary">Total cobrado</span>
-              <span className="text-base font-extrabold mr-tabular">{fmt(total)}</span>
-            </div>
-            <div className="text-right">
-              <span className="block mr-text-secondary">Ganancia estimada</span>
-              <span className="text-base font-extrabold text-emerald-600 dark:text-emerald-400 mr-tabular">
-                {fmt(profit)}
-              </span>
-            </div>
-          </div>
+        <div>
+          <label htmlFor="sale-notes" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+            Nota (opcional)
+          </label>
+          <input
+            id="sale-notes"
+            type="text"
+            value={form.notes}
+            aria-label="Nota de venta"
+            placeholder="Ej. Clienta frecuente o pedido Instagram"
+            className={`${FIELD_INPUT} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+            onChange={(e) => setForm({ ...form, notes: e.target.value })}
+          />
+        </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2.5 rounded-xl mr-btn-secondary text-sm font-bold cursor-pointer"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2.5 rounded-xl mr-btn-primary text-sm font-bold cursor-pointer"
-            >
-              Guardar Venta
-            </button>
+        <div className="p-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] flex items-center justify-between text-xs">
+          <div>
+            <span className="block text-[var(--text-muted)]">Total cobrado</span>
+            <span className="text-base font-semibold tabular-nums">{fmt(total)}</span>
           </div>
-        </form>
-      </div>
-    </div>
+          <div className="text-right">
+            <span className="block text-[var(--text-muted)]">Ganancia estimada</span>
+            <span className="text-base font-semibold text-[var(--success)] tabular-nums">
+              {fmt(profit)}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 pt-2">
+          <button type="button" className={`${BTN_SECONDARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="submit" className={`${BTN_PRIMARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}>
+            Guardar Venta
+          </button>
+        </div>
+      </form>
+    </ModalShell>
   );
 }
 
@@ -535,231 +525,198 @@ export function SheetsModal({
 }: SheetsModalProps) {
   if (!open) return null;
 
+  const dotClass =
+    sync.status === 'synced'
+      ? 'bg-[var(--success)]'
+      : sync.status === 'syncing' || sync.status === 'pending'
+      ? 'bg-[var(--warning)] animate-pulse motion-reduce:animate-none'
+      : sync.status === 'error'
+      ? 'bg-[var(--danger)]'
+      : 'bg-[var(--text-muted)]';
+
   return (
-    <div
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="sheets-modal-title"
-      className="fixed inset-0 z-50 bg-purple-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
-    >
-      <div className="w-full sm:max-w-xl max-h-[92dvh] overflow-y-auto mr-scroll rounded-t-3xl sm:rounded-3xl mr-card mr-animate-modal">
-        <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between sticky top-0 bg-[var(--bg-surface)] z-10">
-          <div>
-            <h3 id="sheets-modal-title" className="text-lg font-extrabold">
-              Base de Datos en Google Sheets (Gratis)
-            </h3>
-            <p className="text-xs mr-text-secondary">
-              Guarda toda tu contabilidad en la nube en tiempo real.
-            </p>
+    <ModalShell open={open} onClose={onClose} titleId="sheets-modal-title" maxWidthClass="sm:max-w-xl">
+      <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between sticky top-0 bg-[var(--surface-1)] z-10">
+        <div>
+          <h3 id="sheets-modal-title" className="text-lg font-medium">
+            Base de Datos en Google Sheets (Gratis)
+          </h3>
+          <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
+            Guarda toda tu contabilidad en la nube en tiempo real.
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label="Cerrar modal"
+          className={`${BTN_GHOST_SM} px-2 hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+          onClick={onClose}
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="p-6 space-y-5">
+        <div className="p-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotClass}`} aria-hidden="true" />
+            <div>
+              <div className="text-xs font-semibold">Estado: {getSyncStatusLabel(sync.status)}</div>
+              <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed tabular-nums">
+                {sync.lastSyncedAt
+                  ? `Última sincronización: ${new Date(sync.lastSyncedAt).toLocaleString('es-MX')}`
+                  : 'Tus datos también se guardan automáticamente en este navegador.'}
+              </p>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar modal"
-            className="p-2 rounded-xl mr-text-secondary hover:bg-[var(--bg-subtle)] cursor-pointer"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
+
+          {sync.connected && (
+            <div className="flex items-center gap-2">
+              <button type="button" className={`${BTN_PRIMARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onPushNow}>
+                Subir ahora
+              </button>
+              <button type="button" className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onPullNow}>
+                Traer de nube
+              </button>
+            </div>
+          )}
         </div>
 
-        <div className="p-6 space-y-5">
-          <div className="p-4 rounded-2xl mr-subtle flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span
-                className={`w-3 h-3 rounded-full ${
-                  sync.status === 'synced'
-                    ? 'bg-emerald-500'
-                    : sync.status === 'syncing' || sync.status === 'pending'
-                    ? 'bg-amber-500 animate-pulse'
-                    : sync.status === 'error'
-                    ? 'bg-rose-500'
-                    : 'bg-purple-400'
-                }`}
-              />
-              <div>
-                <p className="text-xs font-extrabold">Estado: {getSyncStatusLabel(sync.status)}</p>
-                <p className="text-[11px] mr-text-secondary">
-                  {sync.lastSyncedAt
-                    ? `Última sincronización: ${new Date(sync.lastSyncedAt).toLocaleString('es-MX')}`
-                    : 'Tus datos también se guardan automáticamente en este navegador.'}
-                </p>
-              </div>
-            </div>
-
-            {sync.connected && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={onPushNow}
-                  className="px-3 py-1.5 rounded-xl mr-btn-primary text-xs font-bold cursor-pointer"
-                >
-                  Subir ahora
-                </button>
-                <button
-                  type="button"
-                  onClick={onPullNow}
-                  className="px-3 py-1.5 rounded-xl mr-btn-secondary text-xs font-bold cursor-pointer"
-                >
-                  Traer de nube
-                </button>
-              </div>
-            )}
+        {sync.errorMessage && (
+          <div className="p-3.5 rounded-lg bg-[var(--danger-soft)] border border-[var(--danger)]/35 text-xs text-[var(--danger)] font-medium">
+            {sync.errorMessage}
           </div>
+        )}
 
-          {sync.errorMessage && (
-            <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-200 font-semibold">
-              {sync.errorMessage}
-            </div>
-          )}
-
-          {sync.pendingChoice && (
-            <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 space-y-3">
-              <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                La hoja &quot;{sync.pendingChoice.sheetName}&quot; ya tiene información guardada
-                (revisión {sync.pendingChoice.revision}). ¿Qué prefieres hacer?
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => onResolveConflict('pull')}
-                  className="px-3.5 py-2 rounded-xl mr-btn-primary text-xs font-bold cursor-pointer"
-                >
-                  Traer datos de Google Sheets
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onResolveConflict('push')}
-                  className="px-3.5 py-2 rounded-xl mr-btn-secondary text-xs font-bold cursor-pointer"
-                >
-                  Subir mis datos actuales
-                </button>
-              </div>
-            </div>
-          )}
-
-          <div className="p-4 rounded-2xl mr-subtle space-y-2.5 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-extrabold text-fuchsia-700 dark:text-fuchsia-300">
-                Conecta tu Google Sheet en 3 pasos:
-              </span>
-              <button
-                type="button"
-                onClick={onCopyScript}
-                className="px-3 py-1.5 rounded-xl mr-btn-primary text-[11px] font-bold cursor-pointer"
-              >
-                Copiar código Apps Script
-              </button>
-            </div>
-            <ol className="list-decimal list-inside space-y-1 mr-text-secondary">
-              <li>
-                Crea o abre una hoja en Google Sheets y entra a{' '}
-                <strong>Extensiones → Apps Script</strong>.
-              </li>
-              <li>
-                Pega el código copiado, guarda y ve a{' '}
-                <strong>Implementar → Nueva implementación → Aplicación web</strong> (acceso:{' '}
-                <em>Cualquier usuario</em>).
-              </li>
-              <li>
-                Copia la URL que termina en <code>/exec</code> y pégala abajo.
-              </li>
-            </ol>
-          </div>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              onConnect();
-            }}
-            className="space-y-3"
-          >
-            <div>
-              <label htmlFor="sheets-url" className="block text-xs font-bold mr-text-secondary mb-1">
-                URL de la Web App (Apps Script)
-              </label>
-              <input
-                id="sheets-url"
-                type="url"
-                required
-                value={sync.scriptUrl}
-                onChange={(e) => onInputsChange(e.target.value, sync.token)}
-                placeholder="https://script.google.com/macros/s/.../exec"
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-xs sm:text-sm"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="sheets-token"
-                className="block text-xs font-bold mr-text-secondary mb-1"
-              >
-                PIN de seguridad (opcional, solo si pusiste ACCESS_TOKEN)
-              </label>
-              <input
-                id="sheets-token"
-                type="password"
-                value={sync.token}
-                onChange={(e) => onInputsChange(sync.scriptUrl, e.target.value)}
-                placeholder="Déjalo vacío si no pusiste PIN"
-                className="w-full px-3.5 py-2.5 rounded-xl mr-input text-xs sm:text-sm"
-              />
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <button
-                type="submit"
-                className="px-5 py-2.5 rounded-xl mr-btn-primary text-xs sm:text-sm font-bold cursor-pointer"
-              >
-                Probar y Conectar
-              </button>
-              {sync.connected && (
-                <button
-                  type="button"
-                  onClick={onDisconnect}
-                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                >
-                  Desconectar nube
-                </button>
-              )}
-            </div>
-          </form>
-
-          <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2.5">
-            <p className="text-xs font-extrabold">Respaldos y exportación offline</p>
+        {sync.pendingChoice && (
+          <div className="p-4 rounded-lg bg-[var(--warning-soft)] border border-[var(--warning)]/40 space-y-3">
+            <p className="text-xs font-semibold text-[var(--warning)] max-w-prose leading-relaxed tabular-nums">
+              La hoja &quot;{sync.pendingChoice.sheetName}&quot; ya tiene información guardada
+              (revisión {sync.pendingChoice.revision}). ¿Qué prefieres hacer?
+            </p>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={onExportCsv}
-                className="px-3.5 py-2 rounded-xl mr-btn-secondary text-xs font-bold cursor-pointer"
+                className={`${BTN_PRIMARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                onClick={() => onResolveConflict('pull')}
               >
-                Descargar Excel (.csv)
+                Traer datos de Google Sheets
               </button>
               <button
                 type="button"
-                onClick={onExportJson}
-                className="px-3.5 py-2 rounded-xl mr-btn-secondary text-xs font-bold cursor-pointer"
+                className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                onClick={() => onResolveConflict('push')}
               >
-                Respaldo JSON
+                Subir mis datos actuales
               </button>
-              <label className="px-3.5 py-2 rounded-xl mr-btn-secondary text-xs font-bold cursor-pointer">
-                Restaurar JSON
-                <input
-                  type="file"
-                  accept=".json,application/json"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) onImportJson(file);
-                    e.target.value = '';
-                  }}
-                  className="hidden"
-                />
-              </label>
             </div>
+          </div>
+        )}
+
+        <div className="p-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] space-y-2.5 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold text-[var(--accent)]">
+              Conecta tu Google Sheet en 3 pasos:
+            </span>
+            <button type="button" className={`${BTN_PRIMARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onCopyScript}>
+              Copiar código Apps Script
+            </button>
+          </div>
+          <ol className="list-decimal list-inside space-y-1 text-[var(--text-muted)] max-w-prose leading-relaxed">
+            <li>
+              Crea o abre una hoja en Google Sheets y entra a{' '}
+              <strong className="text-[var(--text-primary)]">Extensiones → Apps Script</strong>.
+            </li>
+            <li>
+              Pega el código copiado, guarda y ve a{' '}
+              <strong className="text-[var(--text-primary)]">
+                Implementar → Nueva implementación → Aplicación web
+              </strong>{' '}
+              (acceso: <em>Cualquier usuario</em>).
+            </li>
+            <li>
+              Copia la URL que termina en <code>/exec</code> y pégala abajo.
+            </li>
+          </ol>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onConnect();
+          }}
+          className="space-y-3"
+        >
+          <div>
+            <label htmlFor="sheets-url" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
+              URL de la Web App (Apps Script)
+            </label>
+            <input
+              id="sheets-url"
+              type="url"
+              required
+              value={sync.scriptUrl}
+              aria-label="URL de la Web App de Apps Script"
+              placeholder="https://script.google.com/macros/s/.../exec"
+              className={`${FIELD_INPUT} text-xs sm:text-sm hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onChange={(e) => onInputsChange(e.target.value, sync.token)}
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="sheets-token"
+              className="block text-xs font-medium text-[var(--text-muted)] mb-1"
+            >
+              PIN de seguridad (opcional, solo si pusiste ACCESS_TOKEN)
+            </label>
+            <input
+              id="sheets-token"
+              type="password"
+              value={sync.token}
+              aria-label="PIN de seguridad opcional"
+              placeholder="Déjalo vacío si no pusiste PIN"
+              className={`${FIELD_INPUT} text-xs sm:text-sm hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onChange={(e) => onInputsChange(sync.scriptUrl, e.target.value)}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button type="submit" className={`${BTN_PRIMARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}>
+              Probar y Conectar
+            </button>
+            {sync.connected && (
+              <button type="button" className={`${BTN_DANGER_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onDisconnect}>
+                Desconectar nube
+              </button>
+            )}
+          </div>
+        </form>
+
+        <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2.5">
+          <div className="text-xs font-semibold">Respaldos y exportación offline</div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onExportCsv}>
+              Descargar Excel (.csv)
+            </button>
+            <button type="button" className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onExportJson}>
+              Respaldo JSON
+            </button>
+            <label className="inline-flex items-center justify-center min-h-[36px] px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:bg-[var(--interactive)] hover:border-[var(--border-strong)] active:bg-[var(--interactive)] focus-within:ring-2 focus-within:ring-[var(--focus)] focus-within:ring-offset-2 focus-within:ring-offset-[var(--surface-1)] text-xs font-medium cursor-pointer transition-colors motion-reduce:transition-none">
+              <span>Restaurar JSON</span>
+              <input
+                type="file"
+                accept=".json,application/json"
+                aria-label="Seleccionar archivo de respaldo JSON"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) onImportJson(file);
+                  e.target.value = '';
+                }}
+              />
+            </label>
           </div>
         </div>
       </div>
-    </div>
+    </ModalShell>
   );
 }
 
@@ -772,42 +729,33 @@ export function ConfirmModal({ dialog, onClose }: ConfirmModalProps) {
   if (!dialog.open) return null;
 
   return (
-    <div
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-title"
-      className="fixed inset-0 z-50 bg-purple-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
-    >
-      <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl mr-card p-6 space-y-4 mr-animate-modal">
+    <ModalShell open={dialog.open} onClose={onClose} titleId="confirm-title" maxWidthClass="sm:max-w-sm">
+      <div className="p-6 space-y-4">
         <div className="space-y-1">
-          <h3 id="confirm-title" className="text-base font-extrabold">
+          <h3 id="confirm-title" className="text-base font-medium">
             {dialog.title}
           </h3>
-          <p className="text-sm mr-text-secondary">{dialog.message}</p>
+          <p className="text-sm text-[var(--text-muted)] max-w-prose leading-relaxed">
+            {dialog.message}
+          </p>
         </div>
         <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl mr-btn-secondary text-sm font-bold cursor-pointer"
-          >
+          <button type="button" className={`${BTN_SECONDARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onClose}>
             Cancelar
           </button>
           <button
             type="button"
+            className={`${BTN_PRIMARY} bg-[var(--danger)] text-[var(--danger-foreground)] hover:opacity-90 active:opacity-90 hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
             onClick={() => {
+              const fn = dialog.onConfirm;
               onClose();
-              if (dialog.onConfirm) dialog.onConfirm();
+              if (fn) fn();
             }}
-            className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer"
           >
-            {dialog.okLabel}
+            {dialog.okLabel || 'Confirmar'}
           </button>
         </div>
       </div>
-    </div>
+    </ModalShell>
   );
 }
