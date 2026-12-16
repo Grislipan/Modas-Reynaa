@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
-  ClipboardCopy,
   ClipboardList,
   FileText,
+  History,
+  Info,
   Moon,
   Package,
   ShoppingBag,
@@ -19,16 +21,22 @@ import { LotsView } from './LotsView';
 import {
   ConfirmModal,
   LotModal,
+  OrderHistoryModal,
   SaleModal,
   SheetsModal,
   type ConfirmDialogState,
 } from './Modals';
 import { OrderFormView } from './OrderFormView';
+import { SheetsLoginGate } from './SheetsLoginGate';
 import { ToolsView } from './ToolsView';
 import { BTN_GHOST_SM, BTN_SECONDARY_SM } from './ui/Primitives';
 import { useModasReyna } from '@/hooks/useModasReyna';
-import { getSyncStatusLabel } from '@/lib/ui-helpers';
-import type { AppTab } from '@/types/modas-reyna';
+import {
+  getSyncStatusDescription,
+  getSyncStatusDotClass,
+  getSyncStatusLabel,
+} from '@/lib/ui-helpers';
+import type { AppTab, OrderRecord } from '@/types/modas-reyna';
 
 export function ModasReynaApp() {
   const app = useModasReyna();
@@ -49,7 +57,10 @@ export function ModasReynaApp() {
   const [barcodeLabelLotId, setBarcodeLabelLotId] = useState<string | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [prefillOrderLotId, setPrefillOrderLotId] = useState<string | null>(null);
+  const [selectedOrderForForm, setSelectedOrderForForm] = useState<OrderRecord | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [sheetsOpen, setSheetsOpen] = useState(false);
+  const [localSessionUnlocked, setLocalSessionUnlocked] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState>({
     open: false,
     title: '',
@@ -65,6 +76,7 @@ export function ModasReynaApp() {
         setSaleModalState({ open: false, lotId: null });
         setBarcodeLabelLotId(null);
         setScannerOpen(false);
+        setHistoryOpen(false);
         setSheetsOpen(false);
         setConfirmDialog((prev) => ({ ...prev, open: false }));
       }
@@ -124,38 +136,74 @@ export function ModasReynaApp() {
     ? app.summary.enrichedLots.find((l) => l.id === barcodeLabelLotId) ?? null
     : null;
 
-  const syncDotClass =
-    app.sync.status === 'synced'
-      ? 'bg-[var(--success)]'
-      : app.sync.status === 'syncing' || app.sync.status === 'pending'
-      ? 'bg-[var(--warning)] animate-pulse motion-reduce:animate-none'
-      : app.sync.status === 'error'
-      ? 'bg-[var(--danger)]'
-      : 'bg-[var(--text-muted)]';
+  const syncDotClass = getSyncStatusDotClass(app.sync.status);
+  const syncDescription = getSyncStatusDescription(app.sync.status);
+  const ordersCount = (app.state.orders || []).length;
+
+  const toastStack = (
+    <div
+      aria-live="polite"
+      className="no-print fixed reyna-toast-stack z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"
+    >
+      {app.toasts.map((t) => (
+        <div
+          key={t.id}
+          className={`reyna-animate-toast pointer-events-auto px-4 py-3 rounded-xl shadow-[var(--shadow-md)] text-xs sm:text-sm font-medium flex items-center gap-2.5 border ${
+            t.type === 'success'
+              ? 'bg-[var(--success)] text-[var(--success-foreground)] border-[var(--success)]'
+              : t.type === 'error'
+              ? 'bg-[var(--danger)] text-[var(--danger-foreground)] border-[var(--danger)]'
+              : 'bg-[var(--text-primary)] text-[var(--surface-0)] border-[var(--border-strong)]'
+          }`}
+        >
+          <span className="inline-flex items-center shrink-0">
+            {t.type === 'error' ? (
+              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            ) : t.type === 'info' ? (
+              <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            )}
+          </span>
+          <span>{t.message}</span>
+        </div>
+      ))}
+    </div>
+  );
+
+  if (!app.hydrated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--surface-0)] text-[var(--text-muted)] text-sm">
+        Cargando Modas Reyna...
+      </div>
+    );
+  }
+
+  if (!app.sync.connected && !localSessionUnlocked) {
+    return (
+      <>
+        {toastStack}
+        <SheetsLoginGate
+          sync={app.sync}
+          theme={app.state.settings.theme}
+          onToggleTheme={app.toggleTheme}
+          onInputsChange={app.setSyncInputs}
+          onConnect={app.connectGoogleSheets}
+          onEnterLocalMode={(token) => {
+            if (app.enterLocalMode(token)) {
+              setLocalSessionUnlocked(true);
+            }
+          }}
+          onCopyScript={app.copyAppsScript}
+        />
+      </>
+    );
+  }
 
   return (
     <>
       {/* Notificaciones Toast */}
-      <div
-        aria-live="polite"
-        className="no-print fixed reyna-toast-stack z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"
-      >
-        {app.toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`reyna-animate-toast pointer-events-auto px-4 py-3 rounded-xl shadow-[var(--shadow-md)] text-xs sm:text-sm font-medium flex items-center gap-2.5 border ${
-              t.type === 'success'
-                ? 'bg-[var(--success)] text-[var(--success-foreground)] border-[var(--success)]'
-                : t.type === 'error'
-                ? 'bg-[var(--danger)] text-[var(--danger-foreground)] border-[var(--danger)]'
-                : 'bg-[var(--text-primary)] text-[var(--surface-0)] border-[var(--border-strong)]'
-            }`}
-          >
-            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{t.message}</span>
-          </div>
-        ))}
-      </div>
+      {toastStack}
 
       {/* Encabezado Sticky Editorial */}
       <header className="no-print sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--surface-0)]">
@@ -211,7 +259,7 @@ export function ModasReynaApp() {
               onClick={() => navigateTab('tools')}
             >
               <span>Herramientas</span>
-              <span className="px-1.5 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-[var(--accent-soft)] text-[var(--accent-soft-text)]">
+              <span className="px-1.5 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-[var(--secondary-soft)] text-[var(--secondary-soft-text)]">
                 {app.pendingIdeasCount}
               </span>
             </button>
@@ -220,24 +268,30 @@ export function ModasReynaApp() {
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
-              title="Conectar o sincronizar con Google Sheets"
-              aria-label="Estado de conexión con Google Sheets"
+              title={syncDescription}
+              aria-label={syncDescription}
               className={`${BTN_SECONDARY_SM} min-h-[40px] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
               onClick={() => setSheetsOpen(true)}
             >
-              <span className={`w-2 h-2 rounded-full shrink-0 ${syncDotClass}`} aria-hidden="true" />
+              <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${syncDotClass}`} aria-hidden="true" />
               <span className="hidden sm:inline">{getSyncStatusLabel(app.sync.status)}</span>
               <span className="sm:hidden">Sheets</span>
             </button>
 
             <button
               type="button"
-              title="Copiar resumen del mes"
-              className={`${BTN_SECONDARY_SM.replace('inline-flex', 'hidden md:inline-flex')} min-h-[40px] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-              onClick={app.copyMonthlySummary}
+              title="Historial de pedidos guardados"
+              aria-label="Abrir historial de pedidos"
+              className={`${BTN_SECONDARY_SM} min-h-[40px] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onClick={() => setHistoryOpen(true)}
             >
-              <ClipboardCopy className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
-              <span>Resumen</span>
+              <History className="w-4 h-4 text-[var(--secondary)]" aria-hidden="true" />
+              <span>Historial</span>
+              {ordersCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-[var(--secondary-soft)] text-[var(--secondary-soft-text)]">
+                  {ordersCount}
+                </span>
+              )}
             </button>
 
             <button
@@ -273,9 +327,10 @@ export function ModasReynaApp() {
             sync={app.sync}
             fmt={app.fmt}
             prefillLotId={prefillOrderLotId}
+            selectedOrder={selectedOrderForForm}
             onClearPrefill={() => setPrefillOrderLotId(null)}
+            onClearSelectedOrder={() => setSelectedOrderForForm(null)}
             onSaveOrder={app.saveOrder}
-            onDeleteOrder={handleAskDeleteOrder}
             onOpenSheetsModal={() => setSheetsOpen(true)}
           />
         )}
@@ -284,11 +339,9 @@ export function ModasReynaApp() {
           <LotsView
             lots={app.summary.enrichedLots}
             fmt={app.fmt}
-            onQuickSell={app.quickSell}
             onOpenLotModal={(lotId) =>
               setLotModalState({ open: true, lotId: lotId ?? null, prefillBarcode: null })
             }
-            onOpenSaleModal={(lotId) => setSaleModalState({ open: true, lotId: lotId ?? null })}
             onOpenBarcodeLabel={(lot) => setBarcodeLabelLotId(lot.id)}
             onOpenScanner={() => setScannerOpen(true)}
             onDeleteLot={handleAskDeleteLot}
@@ -303,18 +356,11 @@ export function ModasReynaApp() {
             targetMonthlyProfit={app.state.settings.targetMonthlyProfit}
             fmt={app.fmt}
             onMonthChange={app.setActiveMonth}
-            onQuickSell={app.quickSell}
             onTargetProfitChange={app.setTargetMonthlyProfit}
-            onOpenLotModal={(lotId) =>
-              setLotModalState({ open: true, lotId: lotId ?? null, prefillBarcode: null })
-            }
-            onOpenSaleModal={(lotId) => setSaleModalState({ open: true, lotId: lotId ?? null })}
             onExportCsv={app.exportExcelCsv}
             onDeleteSale={handleAskDeleteSale}
             onAddExpense={app.addExpense}
             onDeleteExpense={app.deleteExpense}
-            onSaveSimulatedLot={app.saveLot}
-            onNavigate={navigateTab}
           />
         )}
 
@@ -327,9 +373,6 @@ export function ModasReynaApp() {
             theme={app.state.settings.theme}
             fmt={app.fmt}
             onManualChange={app.updateCvuManual}
-            onSyncReal={app.syncCvuReal}
-            onCopyAnalysis={app.copyCvuAnalysis}
-            onApplyScenario={app.applyCvuScenario}
             autoSuggestions={app.autoSuggestions}
             suggestions={app.state.suggestions}
             pendingIdeasCount={app.pendingIdeasCount}
@@ -404,7 +447,6 @@ export function ModasReynaApp() {
         lots={app.summary.enrichedLots}
         fmt={app.fmt}
         onClose={() => setScannerOpen(false)}
-        onQuickSell={app.quickSell}
         onStartOrderWithLot={(lotId) => {
           setPrefillOrderLotId(lotId);
           navigateTab('orders');
@@ -414,6 +456,18 @@ export function ModasReynaApp() {
         }}
       />
 
+      <OrderHistoryModal
+        open={historyOpen}
+        orders={app.state.orders || []}
+        fmt={app.fmt}
+        onClose={() => setHistoryOpen(false)}
+        onSelectOrder={(order) => {
+          setSelectedOrderForForm(order);
+          navigateTab('orders');
+        }}
+        onDeleteOrder={handleAskDeleteOrder}
+      />
+
       <SheetsModal
         open={sheetsOpen}
         sync={app.sync}
@@ -421,9 +475,11 @@ export function ModasReynaApp() {
         onInputsChange={app.setSyncInputs}
         onConnect={() => void app.connectGoogleSheets()}
         onResolveConflict={(choice) => void app.resolveSyncConflict(choice)}
-        onPushNow={() => void app.pushToSheets()}
-        onPullNow={() => void app.pullFromSheets(false)}
-        onDisconnect={app.disconnectSheets}
+        onDisconnect={() => {
+          setLocalSessionUnlocked(false);
+          setSheetsOpen(false);
+          app.disconnectSheets();
+        }}
         onCopyScript={app.copyAppsScript}
         onExportCsv={app.exportExcelCsv}
         onExportJson={app.exportJsonBackup}

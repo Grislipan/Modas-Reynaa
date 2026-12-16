@@ -28,7 +28,7 @@ export type OrderPaymentMethod = 'Transferencia' | 'Depósito' | 'Efectivo';
 export type ContactChannel = 'WhatsApp' | 'Facebook' | 'Físico';
 export type DeliveryType = 'Recoge en tienda' | 'Envío a domicilio';
 export type AppTab = 'orders' | 'inventory' | 'accounting' | 'tools';
-export type AccountingSubTab = 'resumen' | 'movimientos' | 'gastos' | 'simulador';
+export type AccountingSubTab = 'resumen' | 'movimientos' | 'gastos';
 export type ToolsSubTab = 'cvu' | 'consejos';
 
 export interface CategoryMeta {

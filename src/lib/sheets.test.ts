@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyAppsScriptText, isValidScriptUrl } from './sheets.ts';
+import {
+  classifyAppsScriptText,
+  DEFAULT_ACCESS_PIN,
+  isValidScriptUrl,
+  validateAccessPin,
+} from './sheets.ts';
 
 test('isValidScriptUrl valida URLs oficiales /exec y rechaza dominios no permitidos', () => {
   assert.equal(
@@ -33,4 +38,12 @@ test('classifyAppsScriptText interpreta JSON válido y HTML de login/error de Go
   );
   assert.equal(scriptErr.status, 502);
   assert.ok(String(scriptErr.body.error).includes('Google Apps Script'));
+});
+
+test('validateAccessPin valida el PIN predeterminado 76935 y rechaza entradas inválidas', () => {
+  assert.equal(DEFAULT_ACCESS_PIN, '76935');
+  assert.deepEqual(validateAccessPin('76935'), { ok: true });
+  assert.deepEqual(validateAccessPin(' 76935 '), { ok: true });
+  assert.equal(validateAccessPin('').ok, false);
+  assert.equal(validateAccessPin('12345').ok, false);
 });

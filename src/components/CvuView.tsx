@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  BTN_PRIMARY,
-  BTN_SECONDARY,
-  BTN_SECONDARY_SM,
-  FIELD_INPUT,
-} from './ui/Primitives';
+import { FIELD_INPUT } from './ui/Primitives';
 import type {
   CvuInputs,
   CvuInterpretation,
@@ -22,9 +17,6 @@ interface CvuViewProps {
   theme: ThemeMode;
   fmt: (v: number) => string;
   onManualChange: (patch: Partial<CvuInputs>) => void;
-  onSyncReal: () => void;
-  onCopyAnalysis: () => void;
-  onApplyScenario: (key: CvuScenario['key']) => void;
 }
 
 function CvuChartSvg({
@@ -288,45 +280,16 @@ export function CvuView({
   theme,
   fmt,
   onManualChange,
-  onSyncReal,
-  onCopyAnalysis,
-  onApplyScenario,
 }: CvuViewProps) {
   return (
     <section className="space-y-6">
-      <div className="p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-[var(--accent-soft)] text-[var(--accent-soft-text)]">
-              Modelo CVU
-            </span>
-            <span
-              className={`px-3 py-1 rounded-full text-xs font-medium ${
-                inputs.useRealData
-                  ? 'bg-[var(--success-soft)] text-[var(--success)]'
-                  : 'bg-[var(--warning-soft)] text-[var(--warning)]'
-              }`}
-            >
-              {inputs.useRealData ? 'Sincronizado con tu tienda' : 'Simulación personalizada'}
-            </span>
-          </div>
-          <h2 className="reyna-display text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
-            Costo · Volumen · Utilidad (Explicado Fácil)
-          </h2>
-          <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-prose leading-relaxed">
-            Ajusta cualquier cifra o carga tus datos reales para conocer tu punto exacto de
-            equilibrio.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button type="button" className={`${BTN_PRIMARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onSyncReal}>
-            Cargar Datos Reales
-          </button>
-          <button type="button" className={`${BTN_SECONDARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onCopyAnalysis}>
-            Copiar Análisis
-          </button>
-        </div>
+      <div className="p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 className="reyna-display text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
+          Punto de equilibrio
+        </h2>
+        <span className="px-3 py-1 rounded-full text-xs font-medium bg-[var(--secondary-soft)] text-[var(--secondary-soft-text)] self-start sm:self-auto">
+          Datos reales de contabilidad
+        </span>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -334,105 +297,50 @@ export function CvuView({
           <div>
             <h3 className="text-base font-medium">1. Tus datos clave</h3>
             <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
-              Cambia cualquier número y todo se recalcula al instante.
+              Calculados automáticamente con tus ventas y gastos registrados en Contabilidad.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label htmlFor="cvu-price" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                Precio por pieza (P)
-              </label>
-              <input
-                id="cvu-price"
-                type="number"
-                min={0}
-                step={5}
-                value={inputs.price}
-                aria-label="Precio por pieza"
-                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                onChange={(e) => onManualChange({ price: Number(e.target.value) })}
-              />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="p-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)]">
+              <span className="block text-xs text-[var(--text-muted)]">Precio promedio / pza</span>
+              <span className="text-base font-semibold tabular-nums">{fmt(cvu.price)}</span>
             </div>
-            <div>
-              <label htmlFor="cvu-var" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                Costo variable / pza (CVu)
-              </label>
-              <input
-                id="cvu-var"
-                type="number"
-                min={0}
-                step={5}
-                value={inputs.variableCost}
-                aria-label="Costo variable por pieza"
-                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                onChange={(e) => onManualChange({ variableCost: Number(e.target.value) })}
-              />
+            <div className="p-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)]">
+              <span className="block text-xs text-[var(--text-muted)]">Costo variable / pza</span>
+              <span className="text-base font-semibold tabular-nums">{fmt(cvu.variableCost)}</span>
             </div>
-            <div>
-              <label htmlFor="cvu-fc" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                Gastos fijos del mes (CF)
-              </label>
-              <input
-                id="cvu-fc"
-                type="number"
-                min={0}
-                step={100}
-                value={inputs.fixedCosts}
-                aria-label="Gastos fijos del mes"
-                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                onChange={(e) => onManualChange({ fixedCosts: Number(e.target.value) })}
-              />
+            <div className="p-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)]">
+              <span className="block text-xs text-[var(--text-muted)]">Gastos del mes (CF)</span>
+              <span className="text-base font-semibold text-[var(--danger)] tabular-nums">
+                {fmt(cvu.fixedCosts)}
+              </span>
             </div>
-            <div>
-              <label htmlFor="cvu-vol" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                Piezas que vendes hoy (Q)
-              </label>
-              <input
-                id="cvu-vol"
-                type="number"
-                min={0}
-                step={1}
-                value={inputs.currentVolume}
-                aria-label="Piezas vendidas al mes"
-                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                onChange={(e) => onManualChange({ currentVolume: Number(e.target.value) })}
-              />
+            <div className="p-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)]">
+              <span className="block text-xs text-[var(--text-muted)]">Piezas vendidas (Q)</span>
+              <span className="text-base font-semibold text-[var(--secondary)] tabular-nums">
+                {cvu.currentVolume} pzs
+              </span>
             </div>
-            <div>
-              <label
-                htmlFor="cvu-goal"
-                className="block text-xs font-semibold text-[var(--success)] mb-1"
-              >
-                Utilidad deseada (U)
-              </label>
-              <input
-                id="cvu-goal"
-                type="number"
-                min={0}
-                step={500}
-                value={inputs.targetProfit}
-                aria-label="Utilidad deseada"
-                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                onChange={(e) => onManualChange({ targetProfit: Number(e.target.value) })}
-              />
-            </div>
-            <div>
-              <label htmlFor="cvu-tax" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                Impuestos (% opcional)
-              </label>
-              <input
-                id="cvu-tax"
-                type="number"
-                min={0}
-                max={60}
-                step={1}
-                value={inputs.taxRate}
-                aria-label="Tasa de impuestos"
-                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                onChange={(e) => onManualChange({ taxRate: Number(e.target.value) })}
-              />
-            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="cvu-goal"
+              className="block text-xs font-semibold text-[var(--success)] mb-1"
+            >
+              Utilidad deseada (lo que se quiere alcanzar)
+            </label>
+            <input
+              id="cvu-goal"
+              type="number"
+              min={0}
+              step={500}
+              value={inputs.targetProfit}
+              aria-label="Utilidad deseada (lo que se quiere alcanzar)"
+              className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onChange={(e) => onManualChange({ targetProfit: Number(e.target.value) })}
+            />
           </div>
 
           <div className="p-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] space-y-2 text-xs sm:text-sm">
@@ -676,13 +584,6 @@ export function CvuView({
                   </span>
                 </div>
               </div>
-              <button
-                type="button"
-                className={`${BTN_SECONDARY_SM} w-full hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                onClick={() => onApplyScenario(sc.key)}
-              >
-                Probar este escenario
-              </button>
             </div>
           ))}
         </div>

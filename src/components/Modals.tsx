@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { RefreshCw, ScanBarcode, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ScanBarcode, Search, X } from 'lucide-react';
 import { BarcodeGraphic } from './BarcodeGraphic';
 import {
   BTN_DANGER_SM,
@@ -16,9 +16,20 @@ import {
 } from './ui/Primitives';
 import { generateLotBarcode } from '@/lib/barcode';
 import { CATEGORIES, PAYMENT_METHODS, todayIso } from '@/lib/domain';
-import { getSyncStatusLabel } from '@/lib/ui-helpers';
+import {
+  getSyncStatusDescription,
+  getSyncStatusDotClass,
+  getSyncStatusLabel,
+} from '@/lib/ui-helpers';
 import type { LotFormInput, SaleFormInput } from '@/hooks/useModasReyna';
-import type { CategoryId, EnrichedLot, Lot, PaymentMethod, SyncState } from '@/types/modas-reyna';
+import type {
+  CategoryId,
+  EnrichedLot,
+  Lot,
+  OrderRecord,
+  PaymentMethod,
+  SyncState,
+} from '@/types/modas-reyna';
 
 export interface ConfirmDialogState {
   open: boolean;
@@ -227,24 +238,29 @@ export function LotModal({
               <ScanBarcode className="w-4 h-4" aria-hidden="true" />
               <span>Código de barras</span>
             </label>
-            <button
-              type="button"
-              className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-              onClick={() => setForm({ ...form, barcode: generateLotBarcode() })}
-            >
-              <RefreshCw className="w-3 h-3" aria-hidden="true" />
-              <span>Regenerar</span>
-            </button>
+            {form.id && (
+              <span className="text-xs font-medium text-[var(--text-muted)]">Código fijo</span>
+            )}
           </div>
           <input
             id="lot-barcode"
             type="text"
+            readOnly={Boolean(form.id)}
             value={form.barcode}
             aria-label="Código de barras del lote"
             placeholder="MR-123456"
-            className={`${FIELD_INPUT} text-xs sm:text-sm font-mono font-semibold hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-            onChange={(e) => setForm({ ...form, barcode: e.target.value })}
+            className={`${FIELD_INPUT} text-xs sm:text-sm font-mono font-semibold hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50 ${
+              form.id ? 'bg-[var(--surface-1)] text-[var(--text-muted)] cursor-not-allowed' : ''
+            }`}
+            onChange={(e) => {
+              if (!form.id) setForm({ ...form, barcode: e.target.value });
+            }}
           />
+          {form.id && (
+            <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
+              El código de barras se mantiene fijo al editar para evitar desajustes de inventario.
+            </p>
+          )}
           <div className="flex justify-center">
             <BarcodeGraphic value={form.barcode || 'MR-000001'} height={44} />
           </div>
@@ -499,8 +515,6 @@ interface SheetsModalProps {
   onInputsChange: (scriptUrl: string, token: string) => void;
   onConnect: () => void;
   onResolveConflict: (choice: 'pull' | 'push') => void;
-  onPushNow: () => void;
-  onPullNow: () => void;
   onDisconnect: () => void;
   onCopyScript: () => void;
   onExportCsv: () => void;
@@ -515,8 +529,6 @@ export function SheetsModal({
   onInputsChange,
   onConnect,
   onResolveConflict,
-  onPushNow,
-  onPullNow,
   onDisconnect,
   onCopyScript,
   onExportCsv,
@@ -525,24 +537,18 @@ export function SheetsModal({
 }: SheetsModalProps) {
   if (!open) return null;
 
-  const dotClass =
-    sync.status === 'synced'
-      ? 'bg-[var(--success)]'
-      : sync.status === 'syncing' || sync.status === 'pending'
-      ? 'bg-[var(--warning)] animate-pulse motion-reduce:animate-none'
-      : sync.status === 'error'
-      ? 'bg-[var(--danger)]'
-      : 'bg-[var(--text-muted)]';
+  const dotClass = getSyncStatusDotClass(sync.status);
+  const statusDesc = getSyncStatusDescription(sync.status);
 
   return (
     <ModalShell open={open} onClose={onClose} titleId="sheets-modal-title" maxWidthClass="sm:max-w-xl">
       <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between sticky top-0 bg-[var(--surface-1)] z-10">
         <div>
           <h3 id="sheets-modal-title" className="text-lg font-medium">
-            Base de Datos en Google Sheets (Gratis)
+            Base de Datos en Google Sheets
           </h3>
           <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
-            Guarda toda tu contabilidad en la nube en tiempo real.
+            Sincronización automática en tiempo real sin guardados manuales.
           </p>
         </div>
         <button
@@ -556,29 +562,18 @@ export function SheetsModal({
       </div>
 
       <div className="p-6 space-y-5">
-        <div className="p-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${dotClass}`} aria-hidden="true" />
-            <div>
-              <div className="text-xs font-semibold">Estado: {getSyncStatusLabel(sync.status)}</div>
-              <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed tabular-nums">
-                {sync.lastSyncedAt
-                  ? `Última sincronización: ${new Date(sync.lastSyncedAt).toLocaleString('es-MX')}`
-                  : 'Tus datos también se guardan automáticamente en este navegador.'}
-              </p>
+        <div className="p-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] flex items-start gap-3">
+          <span className={`w-3 h-3 rounded-full shrink-0 mt-1 ${dotClass}`} aria-hidden="true" />
+          <div className="space-y-0.5">
+            <div className="text-xs font-semibold">
+              {getSyncStatusLabel(sync.status)} · {statusDesc}
             </div>
+            <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed tabular-nums">
+              {sync.lastSyncedAt
+                ? `Última sincronización: ${new Date(sync.lastSyncedAt).toLocaleString('es-MX')}`
+                : 'Cada movimiento se respalda y sube automáticamente.'}
+            </p>
           </div>
-
-          {sync.connected && (
-            <div className="flex items-center gap-2">
-              <button type="button" className={`${BTN_PRIMARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onPushNow}>
-                Subir ahora
-              </button>
-              <button type="button" className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onPullNow}>
-                Traer de nube
-              </button>
-            </div>
-          )}
         </div>
 
         {sync.errorMessage && (
@@ -666,27 +661,27 @@ export function SheetsModal({
               htmlFor="sheets-token"
               className="block text-xs font-medium text-[var(--text-muted)] mb-1"
             >
-              PIN de seguridad (opcional, solo si pusiste ACCESS_TOKEN)
+              PIN de acceso
             </label>
             <input
               id="sheets-token"
               type="password"
+              inputMode="numeric"
+              required
               value={sync.token}
-              aria-label="PIN de seguridad opcional"
-              placeholder="Déjalo vacío si no pusiste PIN"
-              className={`${FIELD_INPUT} text-xs sm:text-sm hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              aria-label="PIN de acceso"
+              placeholder="PIN de 5 dígitos"
+              className={`${FIELD_INPUT} text-xs sm:text-sm tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
               onChange={(e) => onInputsChange(sync.scriptUrl, e.target.value)}
             />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <button type="submit" className={`${BTN_PRIMARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}>
-              Probar y Conectar
+              Guardar y Reconectar
             </button>
-            {sync.connected && (
-              <button type="button" className={`${BTN_DANGER_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onDisconnect}>
-                Desconectar nube
-              </button>
-            )}
+            <button type="button" className={`${BTN_DANGER_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onDisconnect}>
+              Cerrar sesión
+            </button>
           </div>
         </form>
 
@@ -715,6 +710,207 @@ export function SheetsModal({
             </label>
           </div>
         </div>
+      </div>
+    </ModalShell>
+  );
+}
+
+interface OrderHistoryModalProps {
+  open: boolean;
+  orders: OrderRecord[];
+  fmt: (v: number) => string;
+  onClose: () => void;
+  onSelectOrder: (order: OrderRecord) => void;
+  onDeleteOrder: (orderId: string) => void;
+}
+
+export function OrderHistoryModal({
+  open,
+  orders,
+  fmt,
+  onClose,
+  onSelectOrder,
+  onDeleteOrder,
+}: OrderHistoryModalProps) {
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const filteredOrders = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return orders;
+    return orders.filter(
+      (o) =>
+        o.folio.toLowerCase().includes(q) ||
+        o.customerName.toLowerCase().includes(q) ||
+        o.phone.toLowerCase().includes(q)
+    );
+  }, [orders, searchTerm]);
+
+  if (!open) return null;
+
+  return (
+    <ModalShell
+      open={open}
+      onClose={onClose}
+      titleId="order-history-modal-title"
+      maxWidthClass="sm:max-w-3xl"
+    >
+      <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 sticky top-0 bg-[var(--surface-1)] z-10">
+        <div>
+          <h3 id="order-history-modal-title" className="reyna-display text-xl font-bold">
+            Historial de Pedidos Guardados
+          </h3>
+          <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
+            Consulta pedidos anteriores, cárgalos para imprimir o anúlalos para restaurar stock.
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label="Cerrar historial"
+          className={`${BTN_GHOST_SM} px-2 hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+          onClick={onClose}
+        >
+          <X className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="p-5 sm:p-6 space-y-4">
+        <div className="relative">
+          <Search
+            className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            id="history-order-search"
+            type="text"
+            value={searchTerm}
+            placeholder="Buscar folio, cliente o celular..."
+            aria-label="Buscar pedidos en historial"
+            className={`${FIELD_INPUT} pl-9 text-xs sm:text-sm hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+
+        {filteredOrders.length === 0 ? (
+          <p className="py-8 text-center text-xs sm:text-sm text-[var(--text-muted)] max-w-prose mx-auto leading-relaxed">
+            Aún no hay pedidos guardados con esta búsqueda.
+          </p>
+        ) : (
+          <>
+            <div className="md:hidden divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-lg bg-[var(--surface-elevated)]">
+              {filteredOrders.map((order) => (
+                <div key={order.id} className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold text-[var(--accent)] tabular-nums">
+                        Pedido #{order.folio}
+                      </span>
+                      <h4 className="text-sm font-bold truncate">{order.customerName}</h4>
+                      <p className="text-xs text-[var(--text-muted)] tabular-nums max-w-prose leading-relaxed">
+                        {order.date} · {order.contactChannel}
+                        {order.phone ? ` · ${order.phone}` : ''}
+                      </p>
+                    </div>
+                    <span className="text-base font-semibold tabular-nums shrink-0">
+                      {fmt(order.total)}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
+                    <span className="text-xs font-medium text-[var(--secondary-soft-text)]">
+                      {order.deliveryType} · {order.paymentMethod}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                        onClick={() => {
+                          onSelectOrder(order);
+                          onClose();
+                        }}
+                      >
+                        Ver / Imprimir
+                      </button>
+                      <button
+                        type="button"
+                        className={`${BTN_DANGER_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                        onClick={() => onDeleteOrder(order.id)}
+                      >
+                        Anular
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto reyna-scroll border border-[var(--border-subtle)] rounded-lg bg-[var(--surface-elevated)]">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[var(--border-strong)] bg-[var(--surface-1)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    <th className="py-3 px-3">Pedido</th>
+                    <th className="py-3 px-3">Fecha</th>
+                    <th className="py-3 px-3">Cliente</th>
+                    <th className="py-3 px-3">Entrega / Pago</th>
+                    <th className="py-3 px-3 text-right">Total</th>
+                    <th className="py-3 px-3 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
+                  {filteredOrders.map((order) => (
+                    <tr
+                      key={order.id}
+                      className="hover:bg-[var(--interactive)]/50 transition-colors motion-reduce:transition-none"
+                    >
+                      <td className="py-3 px-3 font-semibold text-[var(--accent)] tabular-nums">
+                        #{order.folio}
+                      </td>
+                      <td className="py-3 px-3 text-xs font-medium text-[var(--text-muted)] tabular-nums">
+                        {order.date}
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="font-semibold">{order.customerName}</div>
+                        <div className="text-xs text-[var(--text-muted)] tabular-nums">
+                          {order.contactChannel}
+                          {order.phone ? ` · ${order.phone}` : ''} · {order.items.length} partida(s)
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 text-xs">
+                        <span className="font-medium block">{order.deliveryType}</span>
+                        <span className="text-xs text-[var(--text-muted)]">
+                          {order.paymentMethod}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-right font-semibold tabular-nums">
+                        {fmt(order.total)}
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                            onClick={() => {
+                              onSelectOrder(order);
+                              onClose();
+                            }}
+                          >
+                            Ver / Imprimir
+                          </button>
+                          <button
+                            type="button"
+                            className={`${BTN_DANGER_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                            onClick={() => onDeleteOrder(order.id)}
+                          >
+                            Anular
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
     </ModalShell>
   );

@@ -9,8 +9,10 @@ import {
   enrichLot,
   escapeCsvCell,
   getNextOrderFolio,
+  getRealCvuInputs,
   sanitizeState,
 } from './domain.ts';
+import { formatMonthLabel } from './ui-helpers.ts';
 
 test('enrichLot calcula costo unitario, ganancia, ROI y recuperación', () => {
   const lot = enrichLot({
@@ -291,4 +293,32 @@ test('getNextOrderFolio, sanitizeState de pedidos y Depósito en contabilidad', 
   const csv = buildAccountingCsv(sanitized);
   assert.ok(csv.includes('PEDIDOS (NOTAS DE PEDIDO)'));
   assert.ok(csv.includes('María López'));
+});
+
+test('getRealCvuInputs calcula promedio real desde ventas y gastos contables', () => {
+  const base = buildDefaultState('2026-12-09');
+  const real = getRealCvuInputs(base);
+  assert.ok(real.price > 0);
+  assert.ok(real.variableCost > 0);
+  assert.equal(real.fixedCosts, 10800);
+  assert.equal(real.currentVolume, 70);
+  assert.equal(real.taxRate, 0);
+
+  const emptyState = sanitizeState({
+    lots: [],
+    sales: [],
+    monthlyExpenses: [],
+    orders: [],
+  });
+  const emptyReal = getRealCvuInputs(emptyState);
+  assert.equal(emptyReal.price, 0);
+  assert.equal(emptyReal.variableCost, 0);
+  assert.equal(emptyReal.fixedCosts, 0);
+  assert.equal(emptyReal.currentVolume, 0);
+});
+
+test('formatMonthLabel convierte YYYY-MM a año y nombre del mes en español', () => {
+  assert.equal(formatMonthLabel('2026-12'), '2026 · Diciembre');
+  assert.equal(formatMonthLabel('2026-01'), '2026 · Enero');
+  assert.equal(formatMonthLabel('all'), 'all');
 });

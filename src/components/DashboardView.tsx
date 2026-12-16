@@ -1,44 +1,22 @@
 'use client';
 
-import {
-  CircleDollarSign,
-  Plus,
-  Scale,
-  ShoppingBag,
-  Tag,
-  TrendingUp,
-} from 'lucide-react';
-import {
-  BTN_GHOST_SM,
-  BTN_PRIMARY,
-  BTN_PRIMARY_SM,
-  BTN_SECONDARY,
-  BTN_SECONDARY_SM,
-  FIELD_INPUT,
-} from './ui/Primitives';
+import { CircleDollarSign, Scale, TrendingUp } from 'lucide-react';
+import { FIELD_INPUT } from './ui/Primitives';
 import { getCategoryLabel } from '@/lib/ui-helpers';
-import type { AppTab, MonthlySummary } from '@/types/modas-reyna';
+import type { MonthlySummary } from '@/types/modas-reyna';
 
 interface DashboardViewProps {
   summary: MonthlySummary;
   targetMonthlyProfit: number;
   fmt: (v: number) => string;
-  onQuickSell: (lotId: string, delta: 1 | -1) => void;
   onTargetProfitChange: (val: number) => void;
-  onOpenLotModal: (lotId?: string) => void;
-  onOpenSaleModal: (lotId?: string) => void;
-  onNavigate: (tab: AppTab) => void;
 }
 
 export function DashboardView({
   summary,
   targetMonthlyProfit,
   fmt,
-  onQuickSell,
   onTargetProfitChange,
-  onOpenLotModal,
-  onOpenSaleModal,
-  onNavigate,
 }: DashboardViewProps) {
   const isWinning = summary.netMonthlyProfit >= 0 && summary.totalPiecesSold > 0;
   const remaining = summary.piecesRemainingToBreakEven;
@@ -51,34 +29,10 @@ export function DashboardView({
 
   return (
     <section className="space-y-6 reyna-animate-view">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <span className="text-xs font-medium uppercase tracking-widest text-[var(--accent)]">
-            Panel de tu boutique
-          </span>
-          <h2 className="reyna-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)] mt-1">
-            Así va tu negocio este mes
-          </h2>
-          <p className="text-sm text-[var(--text-muted)] max-w-prose leading-relaxed mt-1">
-            Revisa al instante si ya cubriste tus gastos, tus ventas y tu rentabilidad.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className={`${BTN_PRIMARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={() => onNavigate('orders')}>
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>Nota de Pedido</span>
-          </button>
-          <button type="button" className={`${BTN_SECONDARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={() => onOpenSaleModal()}>
-            Registrar Venta
-          </button>
-          <button type="button" className={`${BTN_SECONDARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={() => onOpenLotModal()}>
-            + Nuevo Lote
-          </button>
-          <button type="button" className={`${BTN_SECONDARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={() => onNavigate('tools')}>
-            Modelo CVU
-          </button>
-        </div>
+      <div>
+        <h2 className="reyna-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
+          Tu negocio este mes
+        </h2>
       </div>
 
       {/* Hero Semáforo Mensual */}
@@ -157,8 +111,8 @@ export function DashboardView({
         </div>
       </div>
 
-      {/* Tira de 4 KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Tira de 3 KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-1.5">
           <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)]">
             <CircleDollarSign className="w-4 h-4 text-[var(--success)]" aria-hidden="true" />
@@ -181,21 +135,8 @@ export function DashboardView({
 
         <div className="p-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-1.5">
           <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)]">
-            <Tag className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
-            <span>ROI promedio por pieza</span>
-          </div>
-          <div className="text-2xl font-semibold text-[var(--accent)] tabular-nums">
-            {summary.avgRoiPerPiece.toFixed(0)}%
-          </div>
-          <div className="text-xs text-[var(--text-muted)] tabular-nums">
-            Ganas {fmt(summary.avgProfitPerPiece)} / prenda
-          </div>
-        </div>
-
-        <div className="p-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)]">
             <Scale className="w-4 h-4 text-[var(--warning)]" aria-hidden="true" />
-            <span>Piezas para equilibrio</span>
+            <span>Meta a alcanzar</span>
           </div>
           <div className="text-2xl font-semibold tabular-nums">{summary.breakEvenPieces} pzs</div>
           <div className="text-xs text-[var(--text-muted)] tabular-nums">
@@ -205,7 +146,7 @@ export function DashboardView({
 
         <div className="p-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-1.5">
           <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)]">
-            <TrendingUp className="w-4 h-4 text-[var(--info)]" aria-hidden="true" />
+            <TrendingUp className="w-4 h-4 text-[var(--secondary)]" aria-hidden="true" />
             <span>Ventas totales del mes</span>
           </div>
           <div className="text-2xl font-semibold tabular-nums">{fmt(summary.totalRevenue)}</div>
@@ -215,131 +156,35 @@ export function DashboardView({
         </div>
       </div>
 
-      {/* Venta rápida + Meta mensual */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="text-base font-medium">Registro rápido de ventas</h3>
-              <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
-                Toca +1 al vender una prenda; se registra automático en Contabilidad y Sheets.
-              </p>
-            </div>
-            <button
-              type="button"
-              className={`${BTN_GHOST_SM} text-[var(--accent)] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-              onClick={() => onNavigate('inventory')}
-            >
-              Ver todos
-            </button>
-          </div>
-
-          {summary.enrichedLots.length === 0 ? (
-            <p className="py-8 text-center text-sm text-[var(--text-muted)] max-w-prose mx-auto leading-relaxed">
-              Aún no tienes lotes registrados. Toca &quot;+ Nuevo Lote&quot; para empezar.
+      {/* Meta mensual */}
+      <div className="p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div className="lg:col-span-6 space-y-4">
+          <div>
+            <h3 className="text-base font-medium">Meta de ganancia libre mensual</h3>
+            <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed mt-0.5">
+              Escribe cuánto quieres ganar limpio después de pagar gastos.
             </p>
-          ) : (
-            <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
-              {summary.enrichedLots.map((lot) => (
-                <div key={lot.id} className="flex items-center justify-between gap-3 py-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <ShoppingBag
-                      className="w-4 h-4 text-[var(--accent)] shrink-0"
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold truncate">{lot.name}</div>
-                      <div className="text-xs text-[var(--text-muted)] tabular-nums">
-                        Ganas{' '}
-                        <strong className="text-[var(--success)]">
-                          {fmt(lot.profitPerPiece)}
-                        </strong>
-                        /pza · Quedan <strong>{lot.remainingPieces}</strong>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      disabled={lot.soldPieces <= 0}
-                      aria-label={`Restar una pieza vendida de ${lot.name}`}
-                      className={`${BTN_SECONDARY_SM} w-9 px-0 tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                      onClick={() => onQuickSell(lot.id, -1)}
-                    >
-                      -
-                    </button>
-                    <span className="w-7 text-center text-sm font-semibold tabular-nums">
-                      {lot.soldPieces}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={lot.remainingPieces <= 0}
-                      aria-label={`Sumar una pieza vendida de ${lot.name}`}
-                      className={`${BTN_PRIMARY_SM} px-3.5 tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                      onClick={() => onQuickSell(lot.id, 1)}
-                    >
-                      +1
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="lg:col-span-5 p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] flex flex-col justify-between space-y-5">
-          <div className="space-y-3">
-            <div>
-              <h3 className="text-base font-medium">Meta de ganancia libre mensual</h3>
-              <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed mt-0.5">
-                Escribe cuánto quieres ganar limpio después de pagar gastos.
-              </p>
-            </div>
-
-            <div className="relative">
-              <span
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-[var(--text-muted)] pointer-events-none"
-                aria-hidden="true"
-              >
-                $
-              </span>
-              <input
-                type="number"
-                min={0}
-                step={500}
-                value={targetMonthlyProfit}
-                aria-label="Meta mensual de ganancia libre"
-                className={`${FIELD_INPUT} pl-8 py-2.5 text-lg font-semibold tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                onChange={(e) => onTargetProfitChange(Number(e.target.value))}
-              />
-            </div>
-
-            <div className="p-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] space-y-2">
-              <div className="flex justify-between items-baseline">
-                <span className="text-xs font-medium text-[var(--text-muted)]">
-                  Piezas que debes vender al mes:
-                </span>
-                <span className="text-xl font-semibold text-[var(--accent)] tabular-nums">
-                  {summary.goalPieces} pzs
-                </span>
-              </div>
-              <div className="flex justify-between items-baseline text-xs">
-                <span className="text-[var(--text-muted)]">Ritmo diario sugerido (26 días):</span>
-                <span className="font-semibold tabular-nums">
-                  {summary.dailyGoalPieces.toFixed(1)} pzs / día
-                </span>
-              </div>
-              <div className="flex justify-between items-baseline text-xs">
-                <span className="text-[var(--text-muted)]">Te faltan por vender este mes:</span>
-                <span className="font-semibold text-[var(--success)] tabular-nums">
-                  {goalRemaining === 0 ? 'Meta cumplida' : `${goalRemaining} pzs`}
-                </span>
-              </div>
-            </div>
           </div>
 
-          <p className="pt-3 border-t border-[var(--border-subtle)] text-xs leading-relaxed text-[var(--text-muted)] max-w-prose">
+          <div className="relative">
+            <span
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-[var(--text-muted)] pointer-events-none"
+              aria-hidden="true"
+            >
+              $
+            </span>
+            <input
+              type="number"
+              min={0}
+              step={500}
+              value={targetMonthlyProfit}
+              aria-label="Meta mensual de ganancia libre"
+              className={`${FIELD_INPUT} pl-8 py-2.5 text-lg font-semibold tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+              onChange={(e) => onTargetProfitChange(Number(e.target.value))}
+            />
+          </div>
+
+          <p className="text-xs leading-relaxed text-[var(--text-muted)] max-w-prose">
             {bestLot ? (
               <span>
                 <strong className="text-[var(--text-primary)]">Tip rápido:</strong> Tu prenda más
@@ -358,6 +203,29 @@ export function DashboardView({
               </span>
             )}
           </p>
+        </div>
+
+        <div className="lg:col-span-6 p-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] space-y-3">
+          <div className="flex justify-between items-baseline">
+            <span className="text-xs font-medium text-[var(--text-muted)]">
+              Piezas que debes vender al mes:
+            </span>
+            <span className="text-xl font-semibold text-[var(--accent)] tabular-nums">
+              {summary.goalPieces} pzs
+            </span>
+          </div>
+          <div className="flex justify-between items-baseline text-xs">
+            <span className="text-[var(--text-muted)]">Ritmo diario sugerido (26 días):</span>
+            <span className="font-semibold tabular-nums">
+              {summary.dailyGoalPieces.toFixed(1)} pzs / día
+            </span>
+          </div>
+          <div className="flex justify-between items-baseline text-xs">
+            <span className="text-[var(--text-muted)]">Te faltan por vender este mes:</span>
+            <span className="font-semibold text-[var(--success)] tabular-nums">
+              {goalRemaining === 0 ? 'Meta cumplida' : `${goalRemaining} pzs`}
+            </span>
+          </div>
         </div>
       </div>
 

@@ -29,7 +29,6 @@ interface BarcodeScannerModalProps {
   lots: EnrichedLot[];
   fmt: (v: number) => string;
   onClose: () => void;
-  onQuickSell: (lotId: string, delta: 1 | -1) => void;
   onStartOrderWithLot: (lotId: string) => void;
   onCreateLotWithBarcode: (barcode: string) => void;
 }
@@ -39,7 +38,6 @@ export function BarcodeScannerModal({
   lots,
   fmt,
   onClose,
-  onQuickSell,
   onStartOrderWithLot,
   onCreateLotWithBarcode,
 }: BarcodeScannerModalProps) {
@@ -351,28 +349,7 @@ export function BarcodeScannerModal({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={matchedLot.soldPieces <= 0}
-                  aria-label={`Restar una pieza vendida de ${matchedLot.name}`}
-                  className={`${BTN_SECONDARY_SM} min-h-[40px] px-3.5 tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                  onClick={() => onQuickSell(matchedLot.id, -1)}
-                >
-                  -1
-                </button>
-                <button
-                  type="button"
-                  disabled={matchedLot.remainingPieces <= 0}
-                  aria-label={`Sumar una pieza vendida de ${matchedLot.name}`}
-                  className={`${BTN_PRIMARY_SM} min-h-[40px] px-4 tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                  onClick={() => onQuickSell(matchedLot.id, 1)}
-                >
-                  +1 Vendida
-                </button>
-              </div>
-
+            <div className="flex items-center justify-end pt-1">
               <button
                 type="button"
                 disabled={matchedLot.remainingPieces <= 0}

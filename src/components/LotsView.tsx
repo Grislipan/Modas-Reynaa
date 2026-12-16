@@ -17,9 +17,7 @@ import type { EnrichedLot } from '@/types/modas-reyna';
 interface LotsViewProps {
   lots: EnrichedLot[];
   fmt: (v: number) => string;
-  onQuickSell: (lotId: string, delta: 1 | -1) => void;
   onOpenLotModal: (lotId?: string) => void;
-  onOpenSaleModal: (lotId?: string) => void;
   onOpenBarcodeLabel: (lot: EnrichedLot) => void;
   onOpenScanner: () => void;
   onDeleteLot: (lotId: string) => void;
@@ -28,9 +26,7 @@ interface LotsViewProps {
 export function LotsView({
   lots,
   fmt,
-  onQuickSell,
   onOpenLotModal,
-  onOpenSaleModal,
   onOpenBarcodeLabel,
   onOpenScanner,
   onDeleteLot,
@@ -216,59 +212,29 @@ export function LotsView({
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={lot.soldPieces <= 0}
-                    aria-label={`Restar una pieza vendida de ${lot.name}`}
-                    className={`${BTN_SECONDARY_SM} min-h-[40px] px-3.5 tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                    onClick={() => onQuickSell(lot.id, -1)}
-                  >
-                    -1
-                  </button>
-                  <button
-                    type="button"
-                    disabled={lot.remainingPieces <= 0}
-                    aria-label={`Sumar una pieza vendida de ${lot.name}`}
-                    className={`${BTN_PRIMARY_SM} min-h-[40px] px-4 tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                    onClick={() => onQuickSell(lot.id, 1)}
-                  >
-                    +1 Vendida
-                  </button>
-                </div>
-                <div className="flex flex-wrap items-center gap-1">
-                  <button
-                    type="button"
-                    className={`${BTN_GHOST_SM} text-[var(--accent)] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                    onClick={() => onOpenBarcodeLabel(lot)}
-                  >
-                    <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Código</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={lot.remainingPieces <= 0}
-                    className={`${BTN_GHOST_SM} text-[var(--accent)] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                    onClick={() => onOpenSaleModal(lot.id)}
-                  >
-                    Vender
-                  </button>
-                  <button
-                    type="button"
-                    className={`${BTN_GHOST_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                    onClick={() => onOpenLotModal(lot.id)}
-                  >
-                    Editar
-                  </button>
-                  <button
-                    type="button"
-                    className={`${BTN_DANGER_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                    onClick={() => onDeleteLot(lot.id)}
-                  >
-                    Eliminar
-                  </button>
-                </div>
+              <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  className={`${BTN_GHOST_SM} text-[var(--accent)] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                  onClick={() => onOpenBarcodeLabel(lot)}
+                >
+                  <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Código</span>
+                </button>
+                <button
+                  type="button"
+                  className={`${BTN_GHOST_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                  onClick={() => onOpenLotModal(lot.id)}
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  className={`${BTN_DANGER_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                  onClick={() => onDeleteLot(lot.id)}
+                >
+                  Eliminar
+                </button>
               </div>
             </article>
           ))}

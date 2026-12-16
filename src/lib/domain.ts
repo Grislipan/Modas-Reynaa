@@ -379,11 +379,11 @@ function sanitizeOrder(raw: unknown, index: number): OrderRecord | null {
   const total = subtotal + shipping;
   const rawChannel = String(r.contactChannel || '').trim().toLowerCase();
   const contactChannel: ContactChannel =
-    rawChannel === 'facebook'
+    rawChannel === 'whatsapp'
+      ? 'WhatsApp'
+      : rawChannel === 'facebook' || rawChannel === 'fb'
       ? 'Facebook'
-      : rawChannel === 'físico' || rawChannel === 'fisico'
-      ? 'Físico'
-      : 'WhatsApp';
+      : 'Físico';
   const deliveryType: DeliveryType =
     r.deliveryType === 'Envío a domicilio' ? 'Envío a domicilio' : 'Recoge en tienda';
   const rawPm = String(r.paymentMethod || 'Efectivo') as OrderPaymentMethod;
@@ -765,27 +765,42 @@ export function calcAccountingSummary(
 }
 
 export function getRealCvuInputs(state: AppState): Omit<CvuInputs, 'useRealData'> {
+  const acc = calcAccountingSummary(state, 'all');
   const s = calcMonthlySummary(state);
   let avgPrice = 0;
   let avgVarCost = 0;
+  let currentVolume = 0;
 
-  if (s.totalPiecesSold > 0) {
+  if (acc.unitsLogged > 0) {
+    currentVolume = acc.unitsLogged;
+    avgPrice = acc.salesRevenue / acc.unitsLogged;
+    avgVarCost = acc.salesCogs / acc.unitsLogged;
+  } else if (s.totalPiecesSold > 0) {
+    currentVolume = s.totalPiecesSold;
     avgPrice = s.totalRevenue / s.totalPiecesSold;
-    avgVarCost = avgPrice - s.avgProfitPerPiece;
+    avgVarCost = Math.max(0, avgPrice - s.avgProfitPerPiece);
   } else if (s.totalPiecesAvailable > 0) {
     const potRev = s.enrichedLots.reduce((sum, l) => sum + l.totalPieces * l.salePrice, 0);
     const potInv = s.enrichedLots.reduce((sum, l) => sum + l.totalInvestment, 0);
+    currentVolume = 0;
     avgPrice = potRev / s.totalPiecesAvailable;
     avgVarCost = potInv / s.totalPiecesAvailable;
   }
 
+  const targetProfit = Math.max(
+    0,
+    Number(state.settings?.targetMonthlyProfit ?? state.cvu?.targetProfit) || 0
+  );
+
   return {
-    price: Math.round(avgPrice * 100) / 100,
-    variableCost: Math.round(avgVarCost * 100) / 100,
-    fixedCosts: Math.round(s.totalExpenses * 100) / 100,
-    currentVolume: s.totalPiecesSold,
-    targetProfit: Math.max(0, Number(state.settings?.targetMonthlyProfit) || 0),
-    taxRate: Math.min(60, Math.max(0, Number(state.cvu?.taxRate) || 0)),
+    price: Number.isFinite(avgPrice) ? Math.round(avgPrice * 100) / 100 : 0,
+    variableCost: Number.isFinite(avgVarCost) ? Math.round(avgVarCost * 100) / 100 : 0,
+    fixedCosts: Number.isFinite(acc.expensesTotal)
+      ? Math.round(acc.expensesTotal * 100) / 100
+      : 0,
+    currentVolume,
+    targetProfit,
+    taxRate: 0,
   };
 }
 

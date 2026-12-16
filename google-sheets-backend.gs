@@ -11,8 +11,8 @@
  * 5. Copia la URL que termina en /exec y pégala en Modas Reyna.
  */
 
-// Opcional: escribe un PIN secreto aquí (ej. 'reyna2026') y pon el mismo en la app.
-const ACCESS_TOKEN = '';
+// PIN secreto de acceso (predeterminado: '76935')
+const ACCESS_TOKEN = '76935';
 
 const SHEET_NAMES = {
   SUMMARY: 'Resumen_Contable',

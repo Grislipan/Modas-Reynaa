@@ -7,6 +7,7 @@ import type {
 } from '../types/modas-reyna';
 
 export const CONFIG_KEY = 'modas_reyna_sheets_cfg';
+export const DEFAULT_ACCESS_PIN = '76935';
 const REQUEST_TIMEOUT_MS = 15000;
 
 export const APPS_SCRIPT_CODE = `/**
@@ -22,8 +23,8 @@ export const APPS_SCRIPT_CODE = `/**
  * 5. Copia la URL que termina en /exec y pégala en Modas Reyna.
  */
 
-// Opcional: escribe un PIN secreto aquí (ej. 'reyna2026') y pon el mismo en la app.
-const ACCESS_TOKEN = '';
+// PIN secreto de acceso (predeterminado: '76935')
+const ACCESS_TOKEN = '76935';
 
 const SHEET_NAMES = {
   SUMMARY: 'Resumen_Contable',
@@ -484,6 +485,17 @@ export function saveSheetsConfig(cfg: SheetsConfig): void {
   } catch (err) {
     console.error('Error al guardar config de Sheets:', err);
   }
+}
+
+export function validateAccessPin(pin: string): { ok: boolean; error?: string } {
+  const clean = String(pin || '').trim();
+  if (!clean) {
+    return { ok: false, error: 'Ingresa el PIN de acceso para continuar.' };
+  }
+  if (clean !== DEFAULT_ACCESS_PIN) {
+    return { ok: false, error: 'PIN incorrecto. Verifica tu PIN de acceso.' };
+  }
+  return { ok: true };
 }
 
 export function isValidScriptUrl(url: string): boolean {

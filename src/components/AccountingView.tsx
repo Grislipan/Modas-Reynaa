@@ -12,14 +12,12 @@ import {
   FIELD_INPUT,
   FIELD_SELECT,
 } from './ui/Primitives';
-import { generateLotBarcode } from '@/lib/barcode';
-import { CATEGORIES, EXPENSE_CATEGORIES, PAYMENT_METHODS, todayIso } from '@/lib/domain';
-import type { ExpenseFormInput, LotFormInput } from '@/hooks/useModasReyna';
+import { EXPENSE_CATEGORIES, PAYMENT_METHODS, todayIso } from '@/lib/domain';
+import { formatMonthLabel } from '@/lib/ui-helpers';
+import type { ExpenseFormInput } from '@/hooks/useModasReyna';
 import type {
   AccountingSubTab,
   AccountingSummary,
-  AppTab,
-  CategoryId,
   ExpenseCategory,
   ExpenseType,
   MonthlySummary,
@@ -32,16 +30,11 @@ interface AccountingViewProps {
   targetMonthlyProfit: number;
   fmt: (v: number) => string;
   onMonthChange: (month: string) => void;
-  onQuickSell: (lotId: string, delta: 1 | -1) => void;
   onTargetProfitChange: (val: number) => void;
-  onOpenLotModal: (lotId?: string) => void;
-  onOpenSaleModal: (lotId?: string) => void;
   onExportCsv: () => void;
   onDeleteSale: (saleId: string) => void;
   onAddExpense: (form: ExpenseFormInput) => void;
   onDeleteExpense: (expId: string) => void;
-  onSaveSimulatedLot: (lot: LotFormInput) => void;
-  onNavigate: (tab: AppTab) => void;
 }
 
 export function AccountingView({
@@ -51,16 +44,11 @@ export function AccountingView({
   targetMonthlyProfit,
   fmt,
   onMonthChange,
-  onQuickSell,
   onTargetProfitChange,
-  onOpenLotModal,
-  onOpenSaleModal,
   onExportCsv,
   onDeleteSale,
   onAddExpense,
   onDeleteExpense,
-  onSaveSimulatedLot,
-  onNavigate,
 }: AccountingViewProps) {
   const [subTab, setSubTab] = useState<AccountingSubTab>('resumen');
 
@@ -69,22 +57,6 @@ export function AccountingView({
   const [expType, setExpType] = useState<ExpenseType>('Fijo');
   const [expDate, setExpDate] = useState(() => todayIso());
   const [expAmount, setExpAmount] = useState('');
-
-  const [simName, setSimName] = useState('Chamarras Bomber de Temporada');
-  const [simCat, setSimCat] = useState<CategoryId>('chamarras');
-  const [simPieces, setSimPieces] = useState(18);
-  const [simCost, setSimCost] = useState(3960);
-  const [simExtra, setSimExtra] = useState(270);
-  const [simPrice, setSimPrice] = useState(450);
-
-  const safePieces = Math.max(1, Number(simPieces) || 1);
-  const totalInv = Math.max(0, Number(simCost) || 0) + Math.max(0, Number(simExtra) || 0);
-  const unitCost = totalInv / safePieces;
-  const safePrice = Math.max(0, Number(simPrice) || 0);
-  const unitProfit = safePrice - unitCost;
-  const roi = unitCost > 0 ? (unitProfit / unitCost) * 100 : 0;
-  const recover = safePrice > 0 ? Math.ceil(totalInv / safePrice) : 0;
-  const idealPrice = Math.ceil((unitCost * 1.8) / 5) * 5;
 
   function handleExpenseSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -101,41 +73,13 @@ export function AccountingView({
     setExpAmount('');
   }
 
-  function handleResetSim() {
-    setSimName('Sudaderas Básicas Unisex');
-    setSimCat('sudaderas');
-    setSimPieces(20);
-    setSimCost(3800);
-    setSimExtra(200);
-    setSimPrice(390);
-  }
-
-  function handleSaveSim() {
-    onSaveSimulatedLot({
-      id: '',
-      name: simName.trim() || 'Lote Simulado',
-      category: simCat,
-      date: todayIso(),
-      totalPieces: safePieces,
-      soldPieces: 0,
-      lotCost: Math.max(0, Number(simCost) || 0),
-      extraCosts: Math.max(0, Number(simExtra) || 0),
-      salePrice: safePrice,
-      barcode: generateLotBarcode(),
-    });
-    onNavigate('inventory');
-  }
-
   return (
     <section className="space-y-6 reyna-animate-view">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="reyna-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
             Contabilidad, Ventas y Gastos
           </h2>
-          <p className="text-sm text-[var(--text-muted)] max-w-prose leading-relaxed mt-1">
-            Control total de entradas, salidas, métodos de pago y simulador antes de invertir.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -148,14 +92,10 @@ export function AccountingView({
             <option value="all">Todos los meses</option>
             {accounting.availableMonths.map((m) => (
               <option key={m} value={m}>
-                {m}
+                {formatMonthLabel(m)}
               </option>
             ))}
           </select>
-
-          <button type="button" className={`${BTN_PRIMARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={() => onOpenSaleModal()}>
-            + Registrar Venta
-          </button>
 
           <button type="button" className={`${BTN_SECONDARY} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onExportCsv}>
             <Download className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
@@ -171,7 +111,6 @@ export function AccountingView({
             { id: 'resumen', label: 'Resumen' },
             { id: 'movimientos', label: 'Libro de Ventas' },
             { id: 'gastos', label: 'Gastos del Mes' },
-            { id: 'simulador', label: 'Simulador de Compra' },
           ] as const
         ).map((tab) => (
           <button
@@ -192,11 +131,7 @@ export function AccountingView({
           summary={summary}
           targetMonthlyProfit={targetMonthlyProfit}
           fmt={fmt}
-          onQuickSell={onQuickSell}
           onTargetProfitChange={onTargetProfitChange}
-          onOpenLotModal={onOpenLotModal}
-          onOpenSaleModal={onOpenSaleModal}
-          onNavigate={onNavigate}
         />
       )}
 
@@ -270,7 +205,7 @@ export function AccountingView({
             <div>
               <h3 className="text-base font-medium">Libro diario de ventas</h3>
               <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
-                Cada venta rápida (+1) o detallada aparece aquí ordenada por fecha.
+                Cada pedido guardado aparece aquí automáticamente ordenado por fecha.
               </p>
             </div>
             <span className="px-3 py-1 rounded-full text-xs font-semibold tabular-nums bg-[var(--accent-soft)] text-[var(--accent-soft-text)]">
@@ -280,8 +215,7 @@ export function AccountingView({
 
           {accounting.filteredSales.length === 0 ? (
             <p className="py-8 text-center text-sm text-[var(--text-muted)] max-w-prose mx-auto leading-relaxed">
-              No hay ventas registradas para este periodo. Usa &quot;+ Registrar Venta&quot; o +1 en
-              Resumen.
+              No hay ventas registradas para este periodo. Guarda una nota en Pedidos para verla aquí.
             </p>
           ) : (
             <>
@@ -533,195 +467,6 @@ export function AccountingView({
         </div>
       )}
 
-      {/* Sub-vista C: Simulador de Compra */}
-      {subTab === 'simulador' && (
-        <div className="p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-base font-medium">Simulador: ¿Me conviene comprar este lote?</h3>
-              <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
-                Prueba los números antes de invertir con tu proveedor.
-              </p>
-            </div>
-            <button type="button" className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={handleResetSim}>
-              Ejemplo nuevo
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div className="sm:col-span-2">
-              <label htmlFor="sim-name" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                Nombre de la prenda
-              </label>
-              <input
-                id="sim-name"
-                type="text"
-                value={simName}
-                aria-label="Nombre de la prenda simulada"
-                className={`${FIELD_INPUT} font-medium hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                onChange={(e) => setSimName(e.target.value)}
-              />
-            </div>
-            <div>
-              <label htmlFor="sim-cat" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                Categoría
-              </label>
-              <select
-                id="sim-cat"
-                value={simCat}
-                aria-label="Categoría del lote simulado"
-                className={`${FIELD_SELECT} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                onChange={(e) => setSimCat(e.target.value as CategoryId)}
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-            <div>
-              <label htmlFor="sim-pieces" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                Piezas en el lote
-              </label>
-              <input
-                id="sim-pieces"
-                type="number"
-                min={1}
-                value={simPieces}
-                aria-label="Piezas en el lote simulado"
-                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                onChange={(e) => setSimPieces(Number(e.target.value))}
-              />
-            </div>
-            <div>
-              <label htmlFor="sim-cost" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                Costo del lote ($)
-              </label>
-              <input
-                id="sim-cost"
-                type="number"
-                min={0}
-                step={50}
-                value={simCost}
-                aria-label="Costo del lote simulado"
-                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                onChange={(e) => setSimCost(Number(e.target.value))}
-              />
-            </div>
-            <div>
-              <label htmlFor="sim-extra" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                Extras (envío/bolsas)
-              </label>
-              <input
-                id="sim-extra"
-                type="number"
-                min={0}
-                step={20}
-                value={simExtra}
-                aria-label="Costos extras del lote simulado"
-                className={`${FIELD_INPUT} font-semibold text-right tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                onChange={(e) => setSimExtra(Number(e.target.value))}
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="sim-price"
-                className="block text-xs font-semibold text-[var(--accent)] mb-1"
-              >
-                Precio venta / pza ($)
-              </label>
-              <input
-                id="sim-price"
-                type="number"
-                min={0}
-                step={10}
-                value={simPrice}
-                aria-label="Precio de venta por pieza simulado"
-                className={`${FIELD_INPUT} font-semibold text-right tabular-nums border-[var(--accent)] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                onChange={(e) => setSimPrice(Number(e.target.value))}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 border border-[var(--border-subtle)] rounded-lg bg-[var(--surface-elevated)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
-            <div className="p-3.5">
-              <span className="block text-xs font-medium text-[var(--text-muted)]">
-                Costo real / pza
-              </span>
-              <span className="text-base font-semibold tabular-nums">{fmt(unitCost)}</span>
-            </div>
-            <div className="p-3.5 bg-[var(--success-soft)]/50">
-              <span className="block text-xs font-medium text-[var(--success)]">Ganas / pza</span>
-              <span className="text-base font-semibold text-[var(--success)] tabular-nums">
-                {fmt(unitProfit)}
-              </span>
-            </div>
-            <div className="p-3.5 bg-[var(--accent-soft)]/50">
-              <span className="block text-xs font-medium text-[var(--accent-soft-text)]">
-                ROI / pieza
-              </span>
-              <span className="text-base font-semibold text-[var(--accent-soft-text)] tabular-nums">
-                {roi.toFixed(0)}%
-              </span>
-            </div>
-            <div className="p-3.5 bg-[var(--warning-soft)]/50">
-              <span className="block text-xs font-medium text-[var(--warning)]">
-                Recuperas en
-              </span>
-              <span className="text-base font-semibold text-[var(--warning)] tabular-nums">
-                {safePrice > 0 ? `${recover} pzs` : '—'}
-              </span>
-            </div>
-          </div>
-
-          <div
-            className={`p-4 rounded-lg text-xs sm:text-sm leading-relaxed border ${
-              unitProfit <= 0 || roi < 45
-                ? 'bg-[var(--danger-soft)] border-[var(--danger)]/35 text-[var(--danger)]'
-                : roi >= 80
-                ? 'bg-[var(--success-soft)] border-[var(--success)]/35 text-[var(--success)]'
-                : 'bg-[var(--warning-soft)] border-[var(--warning)]/35 text-[var(--warning)]'
-            }`}
-          >
-            {unitProfit <= 0 ? (
-              <p className="max-w-prose leading-relaxed tabular-nums">
-                <strong>No conviene comprarlo así:</strong> Cada pieza te cuesta{' '}
-                <strong>{fmt(unitCost)}</strong> y la venderías en <strong>{fmt(safePrice)}</strong>.
-                Sube el precio o negocia un mejor costo.
-              </p>
-            ) : roi >= 80 ? (
-              <p className="max-w-prose leading-relaxed tabular-nums">
-                <strong>Excelente compra:</strong> Con un ROI de{' '}
-                <strong>{roi.toFixed(0)}%</strong> recuperas toda tu inversión vendiendo solo{' '}
-                <strong>
-                  {recover} de {safePieces} piezas
-                </strong>{' '}
-                y el resto será ganancia limpia ({fmt(unitProfit * safePieces)} totales).
-              </p>
-            ) : roi >= 45 ? (
-              <p className="max-w-prose leading-relaxed tabular-nums">
-                <strong>Compra aceptable:</strong> Te deja <strong>{fmt(unitProfit)}</strong> por
-                pieza. Para un margen más cómodo (80%), prueba vender cada prenda en{' '}
-                <strong>{fmt(idealPrice)}</strong>.
-              </p>
-            ) : (
-              <p className="max-w-prose leading-relaxed tabular-nums">
-                <strong>Margen muy apretado:</strong> Con solo {roi.toFixed(0)}% de ROI te costará
-                cubrir los gastos del mes. Intenta vender cada pieza en al menos{' '}
-                <strong>{fmt(idealPrice)}</strong>.
-              </p>
-            )}
-          </div>
-
-          <button type="button" className={`${BTN_PRIMARY} w-full hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={handleSaveSim}>
-            Guardarlo en Mis Lotes
-          </button>
-        </div>
-      )}
     </section>
   );
 }

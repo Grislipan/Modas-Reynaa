@@ -12,7 +12,6 @@ import {
   Plus,
   Printer,
   RotateCcw,
-  Search,
   Share2,
   Store,
   Trash2,
@@ -33,7 +32,11 @@ import {
   SSR_REFERENCE_DATE,
   todayIso,
 } from '@/lib/domain';
-import { getSyncStatusLabel } from '@/lib/ui-helpers';
+import {
+  getSyncStatusDescription,
+  getSyncStatusDotClass,
+  getSyncStatusLabel,
+} from '@/lib/ui-helpers';
 import type { OrderFormInput } from '@/hooks/useModasReyna';
 import type {
   ContactChannel,
@@ -51,9 +54,10 @@ interface OrderFormViewProps {
   sync: SyncState;
   fmt: (v: number) => string;
   prefillLotId?: string | null;
+  selectedOrder?: OrderRecord | null;
   onClearPrefill?: () => void;
+  onClearSelectedOrder?: () => void;
   onSaveOrder: (form: OrderFormInput) => OrderRecord | null;
-  onDeleteOrder: (orderId: string) => void;
   onOpenSheetsModal: () => void;
 }
 
@@ -68,10 +72,7 @@ function createEmptyRow(index: number): OrderItem {
 }
 
 function createInitialRows(): OrderItem[] {
-  return [
-    { id: 'row-init-0', quantity: 1, description: '', unitPrice: 0, unitCost: 0 },
-    { id: 'row-init-1', quantity: 1, description: '', unitPrice: 0, unitCost: 0 },
-  ];
+  return [{ id: 'row-init-0', quantity: 1, description: '', unitPrice: 0, unitCost: 0 }];
 }
 
 export function OrderFormView({
@@ -80,9 +81,10 @@ export function OrderFormView({
   sync,
   fmt,
   prefillLotId,
+  selectedOrder,
   onClearPrefill,
+  onClearSelectedOrder,
   onSaveOrder,
-  onDeleteOrder,
   onOpenSheetsModal,
 }: OrderFormViewProps) {
   const nextFolio = useMemo(() => getNextOrderFolio(orders), [orders]);
@@ -91,13 +93,12 @@ export function OrderFormView({
   const [date, setDate] = useState(SSR_REFERENCE_DATE);
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
-  const [contactChannel, setContactChannel] = useState<ContactChannel>('WhatsApp');
+  const [contactChannel, setContactChannel] = useState<ContactChannel>('Físico');
   const [deliveryType, setDeliveryType] = useState<DeliveryType>('Recoge en tienda');
   const [paymentMethod, setPaymentMethod] = useState<OrderPaymentMethod>('Efectivo');
   const [shipping, setShipping] = useState<number>(0);
   const [items, setItems] = useState<OrderItem[]>(createInitialRows);
   const [manualRows, setManualRows] = useState<Record<string, boolean>>({});
-  const [searchTerm, setSearchTerm] = useState('');
   const [loadedOrderFolio, setLoadedOrderFolio] = useState<string | null>(null);
 
   useEffect(() => {
@@ -125,12 +126,39 @@ export function OrderFormView({
           unitPrice: target.salePrice,
           unitCost: Math.round(target.unitCost * 100) / 100,
         },
-        createEmptyRow(1),
       ]);
       setManualRows({});
     }
     onClearPrefill?.();
   }, [prefillLotId, lots, onClearPrefill]);
+
+  useEffect(() => {
+    if (!selectedOrder) return;
+    setLoadedOrderFolio(selectedOrder.folio);
+    setFolio(selectedOrder.folio);
+    setDate(selectedOrder.date);
+    setCustomerName(selectedOrder.customerName);
+    setPhone(selectedOrder.phone);
+    setContactChannel(selectedOrder.contactChannel);
+    setDeliveryType(selectedOrder.deliveryType);
+    setPaymentMethod(selectedOrder.paymentMethod);
+    setShipping(selectedOrder.shipping);
+
+    const nextManual: Record<string, boolean> = {};
+    const mappedItems =
+      selectedOrder.items.length > 0
+        ? selectedOrder.items.map((it) => {
+            if (!it.lotId) nextManual[it.id] = true;
+            return { ...it };
+          })
+        : [createEmptyRow(0)];
+    setManualRows(nextManual);
+    setItems(mappedItems);
+    onClearSelectedOrder?.();
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [selectedOrder, onClearSelectedOrder]);
 
   const availableLots = useMemo(
     () => lots.filter((l) => l.remainingPieces > 0),
@@ -152,17 +180,6 @@ export function OrderFormView({
 
   const totalFinal = subtotal + Math.max(0, Number(shipping) || 0);
 
-  const filteredOrders = useMemo(() => {
-    const q = searchTerm.trim().toLowerCase();
-    if (!q) return orders;
-    return orders.filter(
-      (o) =>
-        o.folio.toLowerCase().includes(q) ||
-        o.customerName.toLowerCase().includes(q) ||
-        o.phone.toLowerCase().includes(q)
-    );
-  }, [orders, searchTerm]);
-
   const printableItems = useMemo(
     () => items.filter((it) => it.description.trim().length > 0),
     [items]
@@ -174,11 +191,11 @@ export function OrderFormView({
     setDate(todayIso());
     setCustomerName('');
     setPhone('');
-    setContactChannel('WhatsApp');
+    setContactChannel('Físico');
     setDeliveryType('Recoge en tienda');
     setPaymentMethod('Efectivo');
     setShipping(0);
-    setItems([createEmptyRow(0), createEmptyRow(1)]);
+    setItems([createEmptyRow(0)]);
     setManualRows({});
   }
 
@@ -257,41 +274,8 @@ export function OrderFormView({
     }
   }
 
-  function loadOrderIntoNote(order: OrderRecord) {
-    setLoadedOrderFolio(order.folio);
-    setFolio(order.folio);
-    setDate(order.date);
-    setCustomerName(order.customerName);
-    setPhone(order.phone);
-    setContactChannel(order.contactChannel);
-    setDeliveryType(order.deliveryType);
-    setPaymentMethod(order.paymentMethod);
-    setShipping(order.shipping);
-
-    const nextManual: Record<string, boolean> = {};
-    const mappedItems =
-      order.items.length > 0
-        ? order.items.map((it) => {
-            if (!it.lotId) nextManual[it.id] = true;
-            return { ...it };
-          })
-        : [createEmptyRow(0)];
-    setManualRows(nextManual);
-    setItems(mappedItems);
-
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }
-
-  const syncDotClass =
-    sync.status === 'synced'
-      ? 'bg-[var(--success)]'
-      : sync.status === 'syncing' || sync.status === 'pending'
-      ? 'bg-[var(--warning)]'
-      : sync.status === 'error'
-      ? 'bg-[var(--danger)]'
-      : 'bg-[var(--text-muted)]';
+  const syncDotClass = getSyncStatusDotClass(sync.status);
+  const syncDescription = getSyncStatusDescription(sync.status);
 
   return (
     <>
@@ -301,9 +285,9 @@ export function OrderFormView({
       <section className="no-print space-y-5 reyna-animate-view">
         {/* Indicador compacto de Google Sheets */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-1)] text-xs">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0" title={syncDescription}>
             <Cloud className="w-4 h-4 text-[var(--accent)] shrink-0" aria-hidden="true" />
-            <span className={`w-2 h-2 rounded-full shrink-0 ${syncDotClass}`} aria-hidden="true" />
+            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${syncDotClass}`} aria-hidden="true" />
             <span className="font-medium text-[var(--text-primary)] truncate">
               {getSyncStatusLabel(sync.status)}
             </span>
@@ -311,7 +295,11 @@ export function OrderFormView({
               · {availableLots.length} producto(s) con stock listo
             </span>
           </div>
-          <button type="button" className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`} onClick={onOpenSheetsModal}>
+          <button
+            type="button"
+            className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+            onClick={onOpenSheetsModal}
+          >
             {sync.connected ? 'Configurar Sheets' : 'Conectar Sheets'}
           </button>
         </div>
@@ -411,14 +399,13 @@ export function OrderFormView({
                   htmlFor="order-customer"
                   className="block text-xs font-medium text-[var(--text-muted)] mb-1"
                 >
-                  Nombre
+                  Nombre (opcional)
                 </label>
                 <input
                   id="order-customer"
                   type="text"
-                  required
-                  aria-label="Nombre completo del cliente"
-                  placeholder="Nombre completo del cliente"
+                  aria-label="Nombre del cliente (opcional)"
+                  placeholder="Opcional (por defecto Cliente mostrador)"
                   className={`${FIELD_INPUT} min-h-[44px] font-medium hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
@@ -430,13 +417,13 @@ export function OrderFormView({
                   htmlFor="order-phone"
                   className="block text-xs font-medium text-[var(--text-muted)] mb-1"
                 >
-                  Celular
+                  Celular (opcional)
                 </label>
                 <input
                   id="order-phone"
                   type="tel"
-                  aria-label="Número de celular del cliente"
-                  placeholder="Ej. 55 1234 5678"
+                  aria-label="Número de celular del cliente (opcional)"
+                  placeholder="Opcional · Ej. 55 1234 5678"
                   className={`${FIELD_INPUT} min-h-[44px] font-medium tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
@@ -480,10 +467,7 @@ export function OrderFormView({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
                 <PackageCheck className="w-4 h-4" aria-hidden="true" />
-                <span>Productos del pedido (inventario en vivo)</span>
-              </span>
-              <span className="text-xs text-[var(--text-muted)]">
-                Al guardar se descuenta del stock automáticamente
+                <span>Pedido</span>
               </span>
             </div>
 
@@ -535,14 +519,30 @@ export function OrderFormView({
                     </select>
 
                     {isManual && (
-                      <input
-                        type="text"
-                        value={row.description}
-                        aria-label={`Descripción manual renglón ${idx + 1}`}
-                        placeholder="Escribe el nombre de la prenda..."
-                        className={`${FIELD_INPUT} min-h-[44px] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                        onChange={(e) => updateItem(row.id, { description: e.target.value })}
-                      />
+                      <div className="grid grid-cols-12 gap-2">
+                        <input
+                          type="text"
+                          value={row.description}
+                          aria-label={`Descripción manual renglón ${idx + 1}`}
+                          placeholder="Escribe el nombre de la prenda..."
+                          className={`${FIELD_INPUT} col-span-8 min-h-[44px] hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                          onChange={(e) => updateItem(row.id, { description: e.target.value })}
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          step={5}
+                          value={row.unitPrice || ''}
+                          aria-label={`Precio prenda manual móvil renglón ${idx + 1}`}
+                          placeholder="Precio ($)"
+                          className={`${FIELD_INPUT} col-span-4 min-h-[44px] text-right font-semibold tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                          onChange={(e) =>
+                            updateItem(row.id, {
+                              unitPrice: Math.max(0, Number(e.target.value) || 0),
+                            })
+                          }
+                        />
+                      </div>
                     )}
 
                     {matchedLot && (
@@ -558,7 +558,7 @@ export function OrderFormView({
                     )}
 
                     <div className="grid grid-cols-12 gap-2 items-end">
-                      <div className="col-span-5">
+                      <div className="col-span-7">
                         <span className="block text-xs font-medium text-[var(--text-muted)] mb-1">
                           Cantidad
                         </span>
@@ -596,30 +596,7 @@ export function OrderFormView({
                         </div>
                       </div>
 
-                      <div className="col-span-4">
-                        <label
-                          htmlFor={`mob-price-${row.id}`}
-                          className="block text-xs font-medium text-[var(--text-muted)] mb-1"
-                        >
-                          P. Unit.
-                        </label>
-                        <input
-                          id={`mob-price-${row.id}`}
-                          type="number"
-                          min={0}
-                          step={5}
-                          value={row.unitPrice}
-                          aria-label={`Precio unitario móvil renglón ${idx + 1}`}
-                          className={`${FIELD_INPUT} min-h-[44px] text-right font-semibold tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                          onChange={(e) =>
-                            updateItem(row.id, {
-                              unitPrice: Math.max(0, Number(e.target.value) || 0),
-                            })
-                          }
-                        />
-                      </div>
-
-                      <div className="col-span-3 text-right pb-2">
+                      <div className="col-span-5 text-right pb-2">
                         <span className="block text-xs font-medium text-[var(--text-muted)]">
                           Total
                         </span>
@@ -640,7 +617,6 @@ export function OrderFormView({
                   <tr className="border-b border-[var(--border-strong)] bg-[var(--surface-1)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                     <th className="py-2.5 px-3 w-24 text-right">Cant.</th>
                     <th className="py-2.5 px-3">Producto (Inventario) / Descripción</th>
-                    <th className="py-2.5 px-3 w-32 text-right">P. Unit.</th>
                     <th className="py-2.5 px-3 w-28 text-right">Total</th>
                     <th className="py-2.5 px-2 w-12 text-right" aria-label="Quitar" />
                   </tr>
@@ -693,14 +669,30 @@ export function OrderFormView({
                           </select>
 
                           {isManual && (
-                            <input
-                              type="text"
-                              value={row.description}
-                              aria-label={`Texto libre renglón ${idx + 1}`}
-                              placeholder="Escribe el nombre de la prenda..."
-                              className={`${FIELD_INPUT} text-xs sm:text-sm hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                              onChange={(e) => updateItem(row.id, { description: e.target.value })}
-                            />
+                            <div className="grid grid-cols-12 gap-2">
+                              <input
+                                type="text"
+                                value={row.description}
+                                aria-label={`Texto libre renglón ${idx + 1}`}
+                                placeholder="Escribe el nombre de la prenda..."
+                                className={`${FIELD_INPUT} col-span-8 text-xs sm:text-sm hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                                onChange={(e) => updateItem(row.id, { description: e.target.value })}
+                              />
+                              <input
+                                type="number"
+                                min={0}
+                                step={5}
+                                value={row.unitPrice || ''}
+                                aria-label={`Precio prenda manual renglón ${idx + 1}`}
+                                placeholder="Precio ($)"
+                                className={`${FIELD_INPUT} col-span-4 text-right font-semibold tabular-nums text-xs sm:text-sm hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
+                                onChange={(e) =>
+                                  updateItem(row.id, {
+                                    unitPrice: Math.max(0, Number(e.target.value) || 0),
+                                  })
+                                }
+                              />
+                            </div>
                           )}
 
                           {matchedLot && (
@@ -714,21 +706,6 @@ export function OrderFormView({
                                 : `En stock: ${matchedLot.remainingPieces} pzs · Vendidas: ${matchedLot.soldPieces}`}
                             </p>
                           )}
-                        </td>
-                        <td className="p-2 align-top">
-                          <input
-                            type="number"
-                            min={0}
-                            step={5}
-                            value={row.unitPrice}
-                            aria-label={`Precio unitario renglón ${idx + 1}`}
-                            className={`${FIELD_INPUT} text-right font-semibold tabular-nums hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                            onChange={(e) =>
-                              updateItem(row.id, {
-                                unitPrice: Math.max(0, Number(e.target.value) || 0),
-                              })
-                            }
-                          />
                         </td>
                         <td className="p-2 pt-4 text-right font-semibold text-sm tabular-nums pr-3 align-top">
                           {row.description.trim() ? fmt(rowTotal) : '—'}
@@ -874,157 +851,10 @@ export function OrderFormView({
               className={`${BTN_PRIMARY} w-full sm:w-auto min-h-[46px] px-6 hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
             >
               <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-              <span>Guardar Pedido y Descontar Stock</span>
+              <span>Guardar</span>
             </button>
           </div>
         </form>
-
-        {/* Historial de Pedidos */}
-        <div className="p-5 sm:p-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-1)] shadow-[var(--shadow-sm)] space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-base font-medium text-[var(--text-primary)]">
-                Historial de Pedidos Guardados
-              </h3>
-              <p className="text-xs text-[var(--text-muted)] max-w-prose leading-relaxed">
-                Consulta pedidos anteriores, cárgalos para imprimir o anúlalos para restaurar stock.
-              </p>
-            </div>
-
-            <div className="relative w-full sm:w-64">
-              <Search
-                className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                type="text"
-                value={searchTerm}
-                placeholder="Buscar folio, cliente o tel..."
-                aria-label="Buscar pedidos"
-                className={`${FIELD_INPUT} pl-9 text-xs sm:text-sm hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-          </div>
-
-          {filteredOrders.length === 0 ? (
-            <p className="py-6 text-left text-xs sm:text-sm text-[var(--text-muted)] max-w-prose leading-relaxed">
-              Aún no hay pedidos guardados con esta búsqueda.
-            </p>
-          ) : (
-            <>
-              {/* Lista Móvil */}
-              <div className="md:hidden divide-y divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-lg bg-[var(--surface-elevated)]">
-                {filteredOrders.map((order) => (
-                  <div key={order.id} className="p-4 space-y-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <span className="text-xs font-semibold text-[var(--accent)] tabular-nums">
-                          Pedido #{order.folio}
-                        </span>
-                        <h4 className="text-sm font-bold truncate">{order.customerName}</h4>
-                        <p className="text-xs text-[var(--text-muted)] tabular-nums max-w-prose leading-relaxed">
-                          {order.date} · {order.contactChannel}
-                          {order.phone ? ` · ${order.phone}` : ''}
-                        </p>
-                      </div>
-                      <span className="text-base font-semibold tabular-nums shrink-0">
-                        {fmt(order.total)}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
-                      <span className="text-xs font-medium text-[var(--accent-soft-text)]">
-                        {order.deliveryType} · {order.paymentMethod}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                          onClick={() => loadOrderIntoNote(order)}
-                        >
-                          Ver / Imprimir
-                        </button>
-                        <button
-                          type="button"
-                          className={`${BTN_DANGER_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                          onClick={() => onDeleteOrder(order.id)}
-                        >
-                          Anular
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Tabla Escritorio */}
-              <div className="hidden md:block overflow-x-auto reyna-scroll">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-[var(--border-strong)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                      <th className="pb-3 pr-3">Pedido</th>
-                      <th className="pb-3 px-3">Fecha</th>
-                      <th className="pb-3 px-3">Cliente</th>
-                      <th className="pb-3 px-3">Entrega / Pago</th>
-                      <th className="pb-3 px-3 text-right">Total</th>
-                      <th className="pb-3 pl-3 text-right">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
-                    {filteredOrders.map((order) => (
-                      <tr
-                        key={order.id}
-                        className="hover:bg-[var(--interactive)]/50 transition-colors motion-reduce:transition-none"
-                      >
-                        <td className="py-3 pr-3 font-semibold text-[var(--accent)] tabular-nums">
-                          #{order.folio}
-                        </td>
-                        <td className="py-3 px-3 text-xs font-medium text-[var(--text-muted)] tabular-nums">
-                          {order.date}
-                        </td>
-                        <td className="py-3 px-3">
-                          <div className="font-semibold">{order.customerName}</div>
-                          <div className="text-xs text-[var(--text-muted)] tabular-nums">
-                            {order.contactChannel}
-                            {order.phone ? ` · ${order.phone}` : ''} · {order.items.length} partida(s)
-                          </div>
-                        </td>
-                        <td className="py-3 px-3 text-xs">
-                          <span className="font-medium block">{order.deliveryType}</span>
-                          <span className="text-xs text-[var(--text-muted)]">
-                            {order.paymentMethod}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 text-right font-semibold tabular-nums">
-                          {fmt(order.total)}
-                        </td>
-                        <td className="py-3 pl-3 text-right">
-                          <div className="inline-flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              className={`${BTN_SECONDARY_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                              onClick={() => loadOrderIntoNote(order)}
-                            >
-                              Ver / Imprimir
-                            </button>
-                            <button
-                              type="button"
-                              className={`${BTN_DANGER_SM} hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
-                              onClick={() => onDeleteOrder(order.id)}
-                            >
-                              Anular
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </div>
       </section>
 
       {/* ================================================================== */}
@@ -1075,9 +905,6 @@ export function OrderFormView({
               <th className="py-1 px-2 text-left border border-[var(--border-strong)]">
                 Descripción
               </th>
-              <th className="py-1 px-2 text-right w-20 border border-[var(--border-strong)]">
-                P. Unit.
-              </th>
               <th className="py-1 px-2 text-right w-24 border border-[var(--border-strong)]">
                 Total
               </th>
@@ -1094,9 +921,6 @@ export function OrderFormView({
                   </td>
                   <td className="py-1 px-2 border border-[var(--border-subtle)]">
                     {row.description || '\u00A0'}
-                  </td>
-                  <td className="py-1 px-2 text-right border border-[var(--border-subtle)] tabular-nums">
-                    {row.description.trim() ? fmt(p) : ''}
                   </td>
                   <td className="py-1 px-2 text-right border border-[var(--border-subtle)] font-semibold tabular-nums">
                     {row.description.trim() ? fmt(q * p) : ''}

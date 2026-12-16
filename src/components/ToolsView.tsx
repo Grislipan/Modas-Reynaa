@@ -24,9 +24,6 @@ interface ToolsViewProps {
   theme: ThemeMode;
   fmt: (v: number) => string;
   onManualChange: (patch: Partial<CvuInputs>) => void;
-  onSyncReal: () => void;
-  onCopyAnalysis: () => void;
-  onApplyScenario: (key: CvuScenario['key']) => void;
   autoSuggestions: AutoSuggestion[];
   suggestions: SuggestionItem[];
   pendingIdeasCount: number;
@@ -44,9 +41,6 @@ export function ToolsView({
   theme,
   fmt,
   onManualChange,
-  onSyncReal,
-  onCopyAnalysis,
-  onApplyScenario,
   autoSuggestions,
   suggestions,
   pendingIdeasCount,
@@ -65,7 +59,7 @@ export function ToolsView({
             Herramientas del Negocio
           </h2>
           <p className="text-sm text-[var(--text-muted)] max-w-prose leading-relaxed mt-1">
-            Analiza tu punto de equilibrio con el Modelo CVU y organiza ideas para vender más.
+            Analiza tu punto de equilibrio y organiza ideas para vender más.
           </p>
         </div>
 
@@ -76,7 +70,7 @@ export function ToolsView({
             className={`${subTab === 'cvu' ? BTN_PRIMARY_SM : BTN_SECONDARY_SM} min-h-[40px] px-4 whitespace-nowrap hover:opacity-95 active:opacity-90 focus-visible:ring-2 focus-visible:ring-[var(--focus)] disabled:opacity-50`}
             onClick={() => setSubTab('cvu')}
           >
-            Modelo CVU
+            Punto de equilibrio
           </button>
           <button
             type="button"
@@ -107,9 +101,6 @@ export function ToolsView({
           theme={theme}
           fmt={fmt}
           onManualChange={onManualChange}
-          onSyncReal={onSyncReal}
-          onCopyAnalysis={onCopyAnalysis}
-          onApplyScenario={onApplyScenario}
         />
       )}
 

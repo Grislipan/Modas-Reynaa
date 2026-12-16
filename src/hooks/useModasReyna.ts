@@ -27,6 +27,7 @@ import {
   pullSheets,
   pushSheets,
   saveSheetsConfig,
+  validateAccessPin,
 } from '@/lib/sheets';
 import { deterministicBarcodeFromId, normalizeBarcodeText } from '@/lib/barcode';
 import type {
@@ -254,15 +255,10 @@ export function useModasReyna() {
     (updater: (prev: AppState) => AppState) => {
       setState((prev) => {
         let next = updater(prev);
-        if (next.cvu.useRealData) {
-          const real = getRealCvuInputs(next);
-          next = {
-            ...next,
-            cvu: { ...next.cvu, ...real, useRealData: true },
-          };
-        }
+        const real = getRealCvuInputs(next);
         next = {
           ...next,
+          cvu: { ...next.cvu, ...real, useRealData: true },
           meta: {
             revision: (Number(next.meta?.revision) || 1) + 1,
             updatedAt: new Date().toISOString(),
@@ -279,12 +275,10 @@ export function useModasReyna() {
 
   useEffect(() => {
     const localState = loadLocalState();
-    const loadedState = localState.cvu.useRealData
-      ? {
-          ...localState,
-          cvu: { ...localState.cvu, ...getRealCvuInputs(localState), useRealData: true },
-        }
-      : localState;
+    const loadedState = {
+      ...localState,
+      cvu: { ...localState.cvu, ...getRealCvuInputs(localState), useRealData: true },
+    };
     const cfg = loadSheetsConfig();
 
     setState(loadedState);
@@ -400,6 +394,7 @@ export function useModasReyna() {
       commitState((prev) => ({
         ...prev,
         settings: { ...prev.settings, targetMonthlyProfit: clean },
+        cvu: { ...prev.cvu, targetProfit: clean, useRealData: true },
       }));
     },
     [commitState]
@@ -750,9 +745,11 @@ export function useModasReyna() {
 
   const updateCvuManual = useCallback(
     (patch: Partial<AppState['cvu']>) => {
+      const nextGoal = Math.max(0, Number(patch.targetProfit) || 0);
       commitState((prev) => ({
         ...prev,
-        cvu: { ...prev.cvu, ...patch, useRealData: false },
+        settings: { ...prev.settings, targetMonthlyProfit: nextGoal },
+        cvu: { ...prev.cvu, targetProfit: nextGoal, useRealData: true },
       }));
     },
     [commitState]
@@ -847,54 +844,76 @@ export function useModasReyna() {
     setSync((prev) => ({ ...prev, scriptUrl, token }));
   }, []);
 
-  const connectGoogleSheets = useCallback(async () => {
-    const url = syncRef.current.scriptUrl.trim();
-    const token = syncRef.current.token;
+  const connectGoogleSheets = useCallback(
+    async (overrideUrl?: string, overrideToken?: string): Promise<boolean> => {
+      const url = (overrideUrl ?? syncRef.current.scriptUrl).trim();
+      const token = (overrideToken ?? syncRef.current.token).trim();
 
-    if (!isValidScriptUrl(url)) {
-      const msg =
-        'La URL debe empezar con https://script.google.com/macros/s/... y terminar en /exec';
-      setSync((prev) => ({ ...prev, errorMessage: msg }));
-      toast(msg, 'error');
-      return;
-    }
-
-    setSync((prev) => ({
-      ...prev,
-      status: 'syncing',
-      errorMessage: '',
-      pendingChoice: null,
-    }));
-
-    try {
-      const pingRes = await pingSheets({ scriptUrl: url, token });
-      if (pingRes.hasData) {
-        setSync((prev) => ({
-          ...prev,
-          status: 'pending',
-          pendingChoice: {
-            sheetName: pingRes.sheetName || 'Google Sheets',
-            revision: pingRes.revision || 0,
-          },
-        }));
-        toast('Hoja encontrada con datos previos. Elige qué conservar.', 'info');
-        return;
+      if (!isValidScriptUrl(url)) {
+        const msg =
+          'La URL debe empezar con https://script.google.com/macros/s/... y terminar en /exec';
+        setSync((prev) => ({ ...prev, errorMessage: msg }));
+        toast(msg, 'error');
+        return false;
       }
 
-      saveSheetsConfig({
+      const pinCheck = validateAccessPin(token);
+      if (!pinCheck.ok) {
+        const msg = pinCheck.error || 'PIN incorrecto.';
+        setSync((prev) => ({ ...prev, errorMessage: msg }));
+        toast(msg, 'error');
+        return false;
+      }
+
+      const wasConnected = syncRef.current.connected;
+      setSync((prev) => ({
+        ...prev,
         scriptUrl: url,
         token,
-        connected: true,
-        lastSyncedAt: null,
-      });
-      await pushToSheets(url, token);
-      toast(`Conectado a "${pingRes.sheetName || 'Google Sheets'}"`, 'success');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'No se pudo conectar con Google Sheets.';
-      setSync((prev) => ({ ...prev, status: 'error', errorMessage: msg }));
-      toast(msg, 'error');
-    }
-  }, [pushToSheets, toast]);
+        status: 'syncing',
+        errorMessage: '',
+        pendingChoice: null,
+      }));
+
+      try {
+        const pingRes = await pingSheets({ scriptUrl: url, token });
+        if (pingRes.hasData && wasConnected) {
+          setSync((prev) => ({
+            ...prev,
+            status: 'pending',
+            pendingChoice: {
+              sheetName: pingRes.sheetName || 'Google Sheets',
+              revision: pingRes.revision || 0,
+            },
+          }));
+          toast('Hoja encontrada con datos previos. Elige qué conservar.', 'info');
+          return true;
+        }
+
+        saveSheetsConfig({
+          scriptUrl: url,
+          token,
+          connected: true,
+          lastSyncedAt: null,
+        });
+
+        if (pingRes.hasData) {
+          await pullFromSheets(false, url, token);
+        } else {
+          await pushToSheets(url, token);
+        }
+
+        toast(`Conectado a "${pingRes.sheetName || 'Google Sheets'}"`, 'success');
+        return true;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'No se pudo conectar con Google Sheets.';
+        setSync((prev) => ({ ...prev, status: 'error', errorMessage: msg }));
+        toast(msg, 'error');
+        return false;
+      }
+    },
+    [pullFromSheets, pushToSheets, toast]
+  );
 
   const resolveSyncConflict = useCallback(
     async (choice: 'pull' | 'push') => {
@@ -921,6 +940,7 @@ export function useModasReyna() {
     setSync((prev) => ({
       ...prev,
       connected: false,
+      token: '',
       status: 'local',
       dirty: false,
       pendingChoice: null,
@@ -928,12 +948,29 @@ export function useModasReyna() {
     }));
     saveSheetsConfig({
       scriptUrl: syncRef.current.scriptUrl,
-      token: syncRef.current.token,
+      token: '',
       connected: false,
       lastSyncedAt: null,
     });
-    toast('Desconectado de Google Sheets (datos seguros en este dispositivo)', 'info');
+    toast('Sesión cerrada. Ingresa tu URL y PIN para reconectar.', 'info');
   }, [toast]);
+
+  const enterLocalMode = useCallback(
+    (overrideToken?: string): boolean => {
+      const token = (overrideToken ?? syncRef.current.token).trim();
+      const pinCheck = validateAccessPin(token);
+      if (!pinCheck.ok) {
+        const msg = pinCheck.error || 'PIN incorrecto.';
+        setSync((prev) => ({ ...prev, errorMessage: msg }));
+        toast(msg, 'error');
+        return false;
+      }
+      setSync((prev) => ({ ...prev, token, errorMessage: '', status: 'local' }));
+      toast('Modo prueba local iniciado (conecta Google Sheets cuando gustes)', 'info');
+      return true;
+    },
+    [toast]
+  );
 
   // Portapapeles y Exportación
   const copyTextSafe = useCallback(
@@ -1094,6 +1131,7 @@ export function useModasReyna() {
     deleteIdea,
     setSyncInputs,
     connectGoogleSheets,
+    enterLocalMode,
     resolveSyncConflict,
     pushToSheets,
     pullFromSheets,
